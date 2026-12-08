@@ -1,0 +1,297 @@
+x-postgres-passwords: &postgres-passwords
+  POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?set POSTGRES_AUTH_PASSWORD}
+  POSTGRES_FLEET_PASSWORD: ${POSTGRES_FLEET_PASSWORD:?set POSTGRES_FLEET_PASSWORD}
+  POSTGRES_RENTAL_PASSWORD: ${POSTGRES_RENTAL_PASSWORD:?set POSTGRES_RENTAL_PASSWORD}
+  POSTGRES_ANALYTICS_PASSWORD: ${POSTGRES_ANALYTICS_PASSWORD:?set POSTGRES_ANALYTICS_PASSWORD}
+  POSTGRES_GRAFANA_PASSWORD: ${POSTGRES_GRAFANA_PASSWORD:?set POSTGRES_GRAFANA_PASSWORD}
+
+x-redis-passwords: &redis-passwords
+  REDIS_RENTAL_PASSWORD: ${REDIS_RENTAL_PASSWORD:?set REDIS_RENTAL_PASSWORD}
+  REDIS_IOT_PASSWORD: ${REDIS_IOT_PASSWORD:?set REDIS_IOT_PASSWORD}
+
+x-nats-passwords: &nats-passwords
+  NATS_RENTAL_PASSWORD: "'${NATS_RENTAL_PASSWORD:?set NATS_RENTAL_PASSWORD}'"
+  NATS_FLEET_PASSWORD: "'${NATS_FLEET_PASSWORD:?set NATS_FLEET_PASSWORD}'"
+  NATS_IOT_PASSWORD: "'${NATS_IOT_PASSWORD:?set NATS_IOT_PASSWORD}'"
+  NATS_SIMULATOR_PASSWORD: "'${NATS_SIMULATOR_PASSWORD:?set NATS_SIMULATOR_PASSWORD}'"
+
+x-gateway-tokens: &gateway-tokens
+  AUTH_GW_FLEET_TOKEN: ${AUTH_GW_FLEET_TOKEN:?set AUTH_GW_FLEET_TOKEN}
+  AUTH_GW_RENTAL_TOKEN: ${AUTH_GW_RENTAL_TOKEN:?set AUTH_GW_RENTAL_TOKEN}
+  AUTH_GW_IOT_TOKEN: ${AUTH_GW_IOT_TOKEN:?set AUTH_GW_IOT_TOKEN}
+
+x-auth-settings: &auth-settings
+  AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?set AUTH_JWT_SECRET}
+  AUTH_OPERATOR_EMAIL: ${AUTH_OPERATOR_EMAIL:?set AUTH_OPERATOR_EMAIL}
+  AUTH_OPERATOR_PASSWORD: ${AUTH_OPERATOR_PASSWORD:?set AUTH_OPERATOR_PASSWORD}
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.7
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      <<: *postgres-passwords
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/20-carsharing.sql:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["/bin/sh", "/usr/local/bin/start-redis"]
+    environment: *redis-passwords
+    volumes:
+      - redis_data:/data
+      - ./infra/redis/start.sh:/usr/local/bin/start-redis:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_RENTAL_PASSWORD\" redis-cli --user rental -e PING"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  nats:
+    image: nats:2.11-alpine
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats-server.conf"]
+    environment:
+      <<: *nats-passwords
+      NATS_ANALYTICS_PASSWORD: "'${NATS_ANALYTICS_PASSWORD:?set NATS_ANALYTICS_PASSWORD}'"
+    volumes:
+      - nats_data:/data
+      - ./infra/nats/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - ./infra/nats/settings.conf:/etc/nats/settings.conf:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  auth-gw:
+    build:
+      context: .
+      dockerfile: services/auth-gw/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*auth-settings, *gateway-tokens]
+      POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?set POSTGRES_AUTH_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [edge, private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  fleet:
+    build:
+      context: .
+      dockerfile: services/fleet/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_FLEET_PASSWORD: ${POSTGRES_FLEET_PASSWORD:?set POSTGRES_FLEET_PASSWORD}
+      AUTH_GW_FLEET_TOKEN: ${AUTH_GW_FLEET_TOKEN:?set AUTH_GW_FLEET_TOKEN}
+      RENTAL_FLEET_TOKEN: ${RENTAL_FLEET_TOKEN:?set RENTAL_FLEET_TOKEN}
+      NATS_FLEET_PASSWORD: ${NATS_FLEET_PASSWORD:?set NATS_FLEET_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  rental:
+    build:
+      context: .
+      dockerfile: services/rental/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_RENTAL_PASSWORD: ${POSTGRES_RENTAL_PASSWORD:?set POSTGRES_RENTAL_PASSWORD}
+      REDIS_RENTAL_PASSWORD: ${REDIS_RENTAL_PASSWORD:?set REDIS_RENTAL_PASSWORD}
+      AUTH_GW_RENTAL_TOKEN: ${AUTH_GW_RENTAL_TOKEN:?set AUTH_GW_RENTAL_TOKEN}
+      RENTAL_FLEET_TOKEN: ${RENTAL_FLEET_TOKEN:?set RENTAL_FLEET_TOKEN}
+      RENTAL_IOT_TOKEN: ${RENTAL_IOT_TOKEN:?set RENTAL_IOT_TOKEN}
+      NATS_RENTAL_PASSWORD: ${NATS_RENTAL_PASSWORD:?set NATS_RENTAL_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  iot:
+    build:
+      context: .
+      dockerfile: services/iot/Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_IOT_PASSWORD: ${REDIS_IOT_PASSWORD:?set REDIS_IOT_PASSWORD}
+      NATS_IOT_PASSWORD: ${NATS_IOT_PASSWORD:?set NATS_IOT_PASSWORD}
+      AUTH_GW_IOT_TOKEN: ${AUTH_GW_IOT_TOKEN:?set AUTH_GW_IOT_TOKEN}
+      RENTAL_IOT_TOKEN: ${RENTAL_IOT_TOKEN:?set RENTAL_IOT_TOKEN}
+    depends_on:
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  simulator:
+    build:
+      context: .
+      dockerfile: services/iot/Dockerfile
+    restart: unless-stopped
+    command: [".venv/bin/python", "-m", "iot.simulator"]
+    environment:
+      REDIS_IOT_PASSWORD: ${REDIS_IOT_PASSWORD:?set REDIS_IOT_PASSWORD}
+      NATS_SIMULATOR_PASSWORD: ${NATS_SIMULATOR_PASSWORD:?set NATS_SIMULATOR_PASSWORD}
+    depends_on:
+      iot:
+        condition: service_healthy
+    networks: [private]
+
+  analytics:
+    build:
+      context: .
+      dockerfile: services/analytics/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_ANALYTICS_PASSWORD: ${POSTGRES_ANALYTICS_PASSWORD:?set POSTGRES_ANALYTICS_PASSWORD}
+      NATS_ANALYTICS_PASSWORD: ${NATS_ANALYTICS_PASSWORD:?set NATS_ANALYTICS_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+      start_period: 10s
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [private]
+
+  loki:
+    image: grafana/loki:3.6.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./infra/loki/config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    networks: [private]
+
+  alloy:
+    image: grafana/alloy:v1.12.1
+    restart: unless-stopped
+    command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy
+    networks: [private]
+
+  grafana:
+    image: grafana/grafana:12.3.1
+    restart: unless-stopped
+    environment:
+      GF_SERVER_ROOT_URL: "http://localhost:${NGINX_PORT:-8080}/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      POSTGRES_GRAFANA_PASSWORD: ${POSTGRES_GRAFANA_PASSWORD:?set POSTGRES_GRAFANA_PASSWORD}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      analytics:
+        condition: service_healthy
+    networks: [edge, private]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/grafana/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${NGINX_PORT:-8080}:80"
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  checks:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: infra/checks.Dockerfile
+    environment:
+      <<: [*postgres-passwords, *redis-passwords, *gateway-tokens, *auth-settings]
+      RENTAL_FLEET_TOKEN: ${RENTAL_FLEET_TOKEN:?set RENTAL_FLEET_TOKEN}
+      RENTAL_IOT_TOKEN: ${RENTAL_IOT_TOKEN:?set RENTAL_IOT_TOKEN}
+    networks: [edge, private]
+
+networks:
+  private:
+    internal: true
+  edge:
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+  prometheus_data:
+  loki_data:
+  alloy_data:
+  grafana_data:

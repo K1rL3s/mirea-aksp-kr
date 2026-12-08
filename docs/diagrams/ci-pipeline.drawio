@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile>
+  <diagram id="ci-pipeline" name="Конвейер GitHub Actions">
+    <mxGraphModel grid="0" page="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="event" value="Push или pull request" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;rounded=1;arcSize=35;">
+          <mxGeometry as="geometry" x="109" y="0" width="353" height="50" />
+        </mxCell>
+        <mxCell id="checks" value="&lt;b&gt;checks&lt;/b&gt;&lt;br&gt;Ruff · pytest · покрытие от 80 %" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;">
+          <mxGeometry as="geometry" x="109" y="70" width="353" height="56" />
+        </mxCell>
+        <mxCell id="result" value="Проверки&lt;br&gt;пройдены?" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;rhombus;spacing=0;">
+          <mxGeometry as="geometry" x="145" y="144" width="281" height="96" />
+        </mxCell>
+        <mxCell id="failure" value="Остановить конвейер" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;fillColor=#f6f6f6;">
+          <mxGeometry as="geometry" x="517" y="167" width="225" height="50" />
+        </mxCell>
+        <mxCell id="branch" value="Push в основную&lt;br&gt;ветку?" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;rhombus;spacing=0;">
+          <mxGeometry as="geometry" x="145" y="268" width="281" height="96" />
+        </mxCell>
+        <mxCell id="verified" value="Завершить проверку" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;fillColor=#f6f6f6;">
+          <mxGeometry as="geometry" x="517" y="291" width="225" height="50" />
+        </mxCell>
+        <mxCell id="publish" value="&lt;b&gt;publish&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;align=left;verticalAlign=top;spacingTop=6;spacingLeft=12;fillColor=#f5f9fc;">
+          <mxGeometry as="geometry" x="87" y="410" width="395" height="233" />
+        </mxCell>
+        <mxCell id="build" value="Собрать шесть образов&lt;br&gt;с тегом SHA коммита" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;">
+          <mxGeometry as="geometry" x="109" y="451" width="353" height="51" />
+        </mxCell>
+        <mxCell id="smoke" value="Запустить Compose&lt;br&gt;и проверить HTTP-маршруты" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;">
+          <mxGeometry as="geometry" x="109" y="516" width="353" height="51" />
+        </mxCell>
+        <mxCell id="upload" value="Опубликовать образы в GHCR" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;">
+          <mxGeometry as="geometry" x="109" y="581" width="353" height="45" />
+        </mxCell>
+        <mxCell id="deploy" value="Ручное обновление VPS&lt;br&gt;после разрешения владельца" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;dashed=1;fillColor=#ffffff;">
+          <mxGeometry as="geometry" x="109" y="674" width="353" height="55" />
+        </mxCell>
+        <mxCell id="event-checks" value="" edge="1" parent="1" source="event" target="checks" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="checks-result" value="" edge="1" parent="1" source="checks" target="result" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="result-failure" value="нет" edge="1" parent="1" source="result" target="failure" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="result-branch" value="да" edge="1" parent="1" source="result" target="branch" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="branch-verified" value="нет" edge="1" parent="1" source="branch" target="verified" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.56;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="main-branch" value="да" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="293" y="370" width="28" height="24" />
+        </mxCell>
+        <mxCell id="branch-build" value="" edge="1" parent="1" source="branch" target="build" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="build-smoke" value="" edge="1" parent="1" source="build" target="smoke" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="smoke-upload" value="" edge="1" parent="1" source="smoke" target="upload" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="upload-deploy" value="" edge="1" parent="1" source="upload" target="deploy" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;dashed=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

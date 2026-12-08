@@ -1,0 +1,13 @@
+FROM python:3.12-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:0.11.28 /uv /bin/uv
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev
+COPY alembic.ini ./
+COPY infra/alembic/ infra/alembic/
+COPY services/fleet/ services/fleet/
+COPY services/api_docs.py services/nats_connection.py services/telematics.py services/
+ENV PYTHONPATH=/app
+USER 10001
+CMD [".venv/bin/uvicorn", "fleet.main:create_app", "--app-dir", "services/fleet", "--factory", "--host", "0.0.0.0", "--no-access-log"]

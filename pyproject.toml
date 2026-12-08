@@ -1,0 +1,31 @@
+[project]
+name = "aksp-carsharing"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.16,<2",
+    "argon2-cffi>=25,<26",
+    "email-validator>=2,<3",
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "nats-py>=2.10,<3",
+    "prometheus-client>=0.21,<1",
+    "psycopg[binary]>=3.2,<4",
+    "pyjwt>=2.10,<3",
+    "redis>=7,<9",
+    "sqlalchemy>=2,<3",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.10,<8",
+    "pytest>=8,<10",
+    "ruff>=0.11,<1",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "services/auth-gw", "services/rental"]

@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="er-auth" name="Страница 1">
+    <mxGraphModel dx="630" dy="150" grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="630" pageHeight="150" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="users" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:218px;box-sizing:border-box&quot;&gt;users&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  user_id&lt;/div&gt;&lt;div&gt;UQ  email&lt;/div&gt;&lt;div&gt;password_hash&lt;/div&gt;&lt;div&gt;role&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="220" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="licenses" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:244px;box-sizing:border-box&quot;&gt;driver_licenses&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK, FK  user_id&lt;/div&gt;&lt;div&gt;UQ  number&lt;/div&gt;&lt;div&gt;expires_on&lt;/div&gt;&lt;div&gt;status&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="383" y="0" width="246" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=ERone;startFill=0;endArrow=ERzeroToOne;endFill=0;" edge="1" parent="1" source="users" target="licenses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

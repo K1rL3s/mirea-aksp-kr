@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 3s
+
+scrape_configs:
+  - job_name: carsharing
+    static_configs:
+      - targets: ["auth-gw:8000"]
+        labels: {service: auth-gw}
+      - targets: ["fleet:8000"]
+        labels: {service: fleet}
+      - targets: ["rental:8000"]
+        labels: {service: rental}
+      - targets: ["iot:8000"]
+        labels: {service: iot}
+      - targets: ["analytics:8000"]
+        labels: {service: analytics}

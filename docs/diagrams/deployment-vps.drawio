@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile>
+  <diagram id="deployment-vps" name="Проект развёртывания на VPS">
+    <mxGraphModel grid="0" page="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="vps" value="«device»&lt;br&gt;&lt;b&gt;VPS · 2 vCPU · 4 ГБ&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;align=left;verticalAlign=top;spacingTop=6;spacingLeft=12;fillColor=#f5f9fc;">
+          <mxGeometry as="geometry" x="0" y="153" width="760" height="500" />
+        </mxCell>
+        <mxCell id="compose" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Docker Compose&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;align=left;verticalAlign=top;spacingTop=6;spacingLeft=12;fillColor=#f5f9fc;fillColor=#ffffff;spacingLeft=370;">
+          <mxGeometry as="geometry" x="22" y="366" width="716" height="265" />
+        </mxCell>
+        <mxCell id="browser" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Браузер&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;shape=cube;size=11;spacingTop=6;">
+          <mxGeometry as="geometry" x="121" y="0" width="278" height="72" />
+        </mxCell>
+        <mxCell id="registry" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;GitHub Container Registry&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;shape=cube;size=11;spacingTop=6;">
+          <mxGeometry as="geometry" x="441" y="0" width="295" height="72" />
+        </mxCell>
+        <mxCell id="host-nginx" value="«artifact»&lt;br&gt;&lt;b&gt;Хостовый nginx&lt;/b&gt;&lt;br&gt;aksp.k1rles.ru" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;shape=note;size=11;spacing=6;">
+          <mxGeometry as="geometry" x="100" y="232" width="320" height="84" />
+        </mxCell>
+        <mxCell id="certbot" value="«artifact»&lt;br&gt;&lt;b&gt;Certbot&lt;/b&gt;&lt;br&gt;Сертификат TLS" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;shape=note;size=11;spacing=6;">
+          <mxGeometry as="geometry" x="507" y="232" width="191" height="84" />
+        </mxCell>
+        <mxCell id="app-nginx" value="«artifact»&lt;br&gt;&lt;b&gt;nginx&lt;/b&gt;&lt;br&gt;SPA и Swagger UI" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;shape=note;size=11;spacing=6;">
+          <mxGeometry as="geometry" x="100" y="436" width="320" height="80" />
+        </mxCell>
+        <mxCell id="remaining" value="«artifact»&lt;br&gt;&lt;b&gt;auth-gw · Grafana&lt;/b&gt;&lt;br&gt;Сервисы, хранилища и мониторинг" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;shape=note;size=11;spacing=6;">
+          <mxGeometry as="geometry" x="65" y="544" width="630" height="76" />
+        </mxCell>
+        <mxCell id="https" value="HTTPS :443" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="271" y="98" width="140" height="27" />
+        </mxCell>
+        <mxCell id="http" value="HTTP 127.0.0.1:порт" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="272" y="326" width="232" height="29" />
+        </mxCell>
+        <mxCell id="pull" value="Загрузка образов по тегу SHA" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="399" y="107" width="292" height="30" />
+        </mxCell>
+        <mxCell id="browser-host-nginx" value="" edge="1" parent="1" source="browser" target="host-nginx" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="certbot-host-nginx" value="TLS" edge="1" parent="1" source="certbot" target="host-nginx" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="host-nginx-app-nginx" value="" edge="1" parent="1" source="host-nginx" target="app-nginx" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="app-nginx-remaining" value="" edge="1" parent="1" source="app-nginx" target="remaining" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.31;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="compose-registry" value="" edge="1" parent="1" source="compose" target="registry" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.97;exitY=0;entryX=0.94;entryY=1;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="716" y="346" />
+              <mxPoint x="716" y="177" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

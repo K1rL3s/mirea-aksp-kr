@@ -1,0 +1,93 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: aksp-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      NGINX_PORT: "0"
+      COMPOSE_FILE: docker-compose.yml:tests/integration/compose.checks.yml:tests/coverage/compose.yml
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate base Compose
+        run: docker compose --env-file .env.example -f docker-compose.yml config --quiet
+      - name: Run lint, tests and collect service coverage
+        run: sh tests/coverage/check.sh
+      - name: Print container logs
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color
+      - name: Remove test containers and volumes
+        if: always()
+        run: docker compose --env-file .env.example down --volumes
+
+  publish:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      APP_IMAGE_TAG: ${{ github.sha }}
+      APP_IMAGES: auth-gw fleet rental iot analytics nginx
+      IMAGE_SOURCE: ${{ github.server_url }}/${{ github.repository }}
+      COMPOSE_PROJECT_NAME: aksp-images-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: docker-compose.yml:infra/compose.images.yml
+      NGINX_PORT: "8080"
+      GRAFANA_ROOT_URL: http://localhost:8080/grafana/
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Select image names
+        run: printf 'APP_IMAGE_PREFIX=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Build application images
+        run: |
+          for image in $APP_IMAGES; do
+            dockerfile="services/$image/Dockerfile"
+            if [ "$image" = nginx ]; then
+              dockerfile="infra/nginx/Dockerfile"
+            fi
+            docker build --file "$dockerfile" \
+              --label "org.opencontainers.image.source=$IMAGE_SOURCE" \
+              --label "org.opencontainers.image.revision=$APP_IMAGE_TAG" \
+              --tag "$APP_IMAGE_PREFIX-$image:$APP_IMAGE_TAG" .
+          done
+      - name: Start the versioned images
+        shell: bash
+        run: |
+          docker compose --env-file .env.example up -d --no-build --wait --wait-timeout 120
+          base_url="http://127.0.0.1:$NGINX_PORT"
+          curl -fsS --max-time 10 "$base_url/" | grep -F 'id="root"'
+          curl -fsS --max-time 10 "$base_url/api-docs/openapi.json" \
+            | jq -e '.paths["/api/v1/auth/login"].post != null'
+          curl -fsS --max-time 10 "$base_url/grafana/api/health" \
+            | jq -e '.database == "ok"'
+          status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base_url/api/v1/auth/me")
+          if [ "$status" != 401 ]; then
+            printf 'Expected 401 from the gateway, got %s\n' "$status" >&2
+            exit 1
+          fi
+      - name: Publish images to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for image in $APP_IMAGES; do
+            docker push "$APP_IMAGE_PREFIX-$image:$APP_IMAGE_TAG"
+          done
+      - name: Print container logs
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color
+      - name: Remove smoke test containers and volumes
+        if: always()
+        run: docker compose --env-file .env.example down --volumes

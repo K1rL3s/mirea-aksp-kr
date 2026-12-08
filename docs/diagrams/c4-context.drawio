@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile>
+  <diagram id="c4-context" name="Контекст">
+    <mxGraphModel grid="0" page="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="driver" value="&lt;b&gt;Клиент&lt;/b&gt;&lt;br&gt;[Человек]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#eef4f7;spacing=4;">
+          <mxGeometry as="geometry" x="82" y="5" width="186" height="68" />
+        </mxCell>
+        <mxCell id="operator" value="&lt;b&gt;Оператор&lt;/b&gt;&lt;br&gt;[Человек]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#eef4f7;spacing=4;">
+          <mxGeometry as="geometry" x="580" y="5" width="186" height="68" />
+        </mxCell>
+        <mxCell id="system" value="&lt;b&gt;Система каршеринга&lt;/b&gt;&lt;br&gt;[Программная система]&lt;br&gt;Управляет арендой" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=22;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;">
+          <mxGeometry as="geometry" x="303" y="200" width="244" height="110" />
+        </mxCell>
+        <mxCell id="car" value="&lt;b&gt;Автомобиль&lt;/b&gt;&lt;br&gt;[Телематический блок]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#f3f3f3;spacing=4;">
+          <mxGeometry as="geometry" x="0" y="435" width="211" height="81" />
+        </mxCell>
+        <mxCell id="payment" value="&lt;b&gt;Платёжный сервис&lt;/b&gt;&lt;br&gt;[Внешняя система]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#f3f3f3;spacing=4;">
+          <mxGeometry as="geometry" x="642" y="435" width="209" height="81" />
+        </mxCell>
+        <mxCell id="maps" value="&lt;b&gt;Картографический сервис&lt;/b&gt;&lt;br&gt;[Внешняя система]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#f3f3f3;spacing=4;">
+          <mxGeometry as="geometry" x="291" y="542" width="268" height="78" />
+        </mxCell>
+        <mxCell id="arrow-2" value="Ищет и бронирует&lt;br&gt;автомобиль, управляет&lt;br&gt;поездкой" edge="1" parent="1" source="driver" target="system" style="html=1;rounded=0;fontFamily=Arial;fontSize=18;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.18;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="-0.05" relative="1">
+            <mxPoint as="offset" x="0" y="-17" />
+            <Array as="points">
+              <mxPoint x="175" y="151" />
+              <mxPoint x="347" y="151" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="arrow-3" value="Управляет автопарком,&lt;br&gt;проверяет документы,&lt;br&gt;смотрит отчёты" edge="1" parent="1" source="operator" target="system" style="html=1;rounded=0;fontFamily=Arial;fontSize=18;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.82;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="-0.05" relative="1">
+            <mxPoint as="offset" x="0" y="-17" />
+            <Array as="points">
+              <mxPoint x="673" y="151" />
+              <mxPoint x="503" y="151" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="arrow-4" value="Открывает и закрывает&lt;br&gt;автомобиль" edge="1" parent="1" source="system" target="car" style="html=1;rounded=0;fontFamily=Arial;fontSize=18;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0.33;entryX=0.35;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="-0.46" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+            <Array as="points">
+              <mxPoint x="74" y="236" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="arrow-5" value="Передаёт телеметрию&lt;br&gt;и подтверждения" edge="1" parent="1" source="car" target="system" style="html=1;rounded=0;fontFamily=Arial;fontSize=18;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0.73;exitY=0;entryX=0;entryY=0.82;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0.4" relative="1">
+            <mxPoint as="offset" x="-23" y="-7" />
+            <Array as="points">
+              <mxPoint x="154" y="290" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="arrow-6" value="Сообщает&lt;br&gt;результат оплаты" edge="1" parent="1" source="payment" target="system" style="html=1;rounded=0;fontFamily=Arial;fontSize=18;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0.4" relative="1">
+            <mxPoint as="offset" x="2" y="-11" />
+            <Array as="points">
+              <mxPoint x="747" y="255" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="arrow-7" value="Запрашивает&lt;br&gt;подложку карты" edge="1" parent="1" source="system" target="maps" style="html=1;rounded=0;fontFamily=Arial;fontSize=18;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-8" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,518 @@
+{
+  "register": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "body": {
+        "email": "driver@example.com",
+        "password": "Demo-pass-123"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000046"
+      },
+      "body": {
+        "user_id": "00000000-0000-4000-8000-000000000007",
+        "email": "driver@example.com",
+        "role": "client",
+        "license_status": "missing"
+      }
+    }
+  },
+  "login": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "email": "driver@example.com",
+        "password": "Demo-pass-123"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000047"
+      },
+      "body": {
+        "access_token": "<client-jwt>",
+        "token_type": "bearer",
+        "expires_in": 1800,
+        "user": {
+          "user_id": "00000000-0000-4000-8000-000000000007",
+          "email": "driver@example.com",
+          "role": "client",
+          "license_status": "missing"
+        }
+      }
+    }
+  },
+  "submit_license": {
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/auth/me/license",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>"
+      },
+      "body": {
+        "number": "0000000001",
+        "expires_on": "2028-11-18"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000048"
+      },
+      "body": {
+        "status": "pending",
+        "expires_on": "2028-11-18"
+      }
+    }
+  },
+  "verify_license": {
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/operator/users/00000000-0000-4000-8000-000000000007/license/verification",
+      "headers": {
+        "Authorization": "Bearer <operator-jwt>"
+      },
+      "body": {
+        "number": "0000000001",
+        "expires_on": "2028-11-18",
+        "status": "verified"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000049"
+      },
+      "body": {
+        "status": "verified",
+        "expires_on": "2028-11-18"
+      }
+    }
+  },
+  "nearby": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/cars/nearby?lat=55.7558&lon=37.6173&radius_m=2000",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-00000000004a"
+      },
+      "body": {
+        "items": [
+          {
+            "car_id": "00000000-0000-4000-8000-000000000201",
+            "plate": "А123ВС777",
+            "model": "Kia Rio",
+            "position": {
+              "lat": 55.7558,
+              "lon": 37.6173
+            },
+            "tariff": {
+              "tariff_id": "00000000-0000-4000-8000-000000000101",
+              "name": "Эконом",
+              "drive_kopecks_per_min": 1190,
+              "wait_kopecks_per_min": 450
+            },
+            "distance_m": 0.0
+          }
+        ]
+      }
+    }
+  },
+  "create_booking": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/bookings",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000014"
+      },
+      "body": {
+        "car_id": "00000000-0000-4000-8000-000000000201"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000050"
+      },
+      "body": {
+        "booking_id": "00000000-0000-4000-8000-000000000004",
+        "car_id": "00000000-0000-4000-8000-000000000201",
+        "status": "active",
+        "created_at": "2026-11-18T08:00:00Z",
+        "expires_at": "2026-11-18T08:10:00Z"
+      }
+    }
+  },
+  "start_timeout": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/bookings/00000000-0000-4000-8000-000000000004/start",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000015"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 504,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000051"
+      },
+      "body": {
+        "error": {
+          "code": "vehicle_timeout",
+          "message": "Автомобиль не подтвердил команду в срок",
+          "request_id": "00000000-0000-4000-8000-000000000051"
+        }
+      }
+    }
+  },
+  "start_retry": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/bookings/00000000-0000-4000-8000-000000000004/start",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000015"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000052"
+      },
+      "body": {
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "booking_id": "00000000-0000-4000-8000-000000000004",
+        "car_id": "00000000-0000-4000-8000-000000000201",
+        "status": "driving",
+        "started_at": "2026-11-18T08:02:00Z",
+        "ended_at": null,
+        "total_kopecks": null,
+        "payment_status": null
+      }
+    }
+  },
+  "wait": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/trips/00000000-0000-4000-8000-000000000005/wait",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000016"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000053"
+      },
+      "body": {
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "booking_id": "00000000-0000-4000-8000-000000000004",
+        "car_id": "00000000-0000-4000-8000-000000000201",
+        "status": "waiting",
+        "started_at": "2026-11-18T08:02:00Z",
+        "ended_at": null,
+        "total_kopecks": null,
+        "payment_status": null
+      }
+    }
+  },
+  "resume": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/trips/00000000-0000-4000-8000-000000000005/resume",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000017"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000054"
+      },
+      "body": {
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "booking_id": "00000000-0000-4000-8000-000000000004",
+        "car_id": "00000000-0000-4000-8000-000000000201",
+        "status": "driving",
+        "started_at": "2026-11-18T08:02:00Z",
+        "ended_at": null,
+        "total_kopecks": null,
+        "payment_status": null
+      }
+    }
+  },
+  "finish_check": {
+    "request": {
+      "method": "POST",
+      "path": "/internal/v1/zones/finish-check",
+      "headers": {
+        "Authorization": "Bearer <rental-service-token>",
+        "X-Request-ID": "00000000-0000-4000-8000-000000000055"
+      },
+      "body": {
+        "position": {
+          "lat": 55.7558,
+          "lon": 37.6173
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "allowed": true,
+        "zone_id": "00000000-0000-4000-8000-000000000301"
+      }
+    }
+  },
+  "finish": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/trips/00000000-0000-4000-8000-000000000005/finish",
+      "headers": {
+        "Authorization": "Bearer <renewed-client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000018"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000055"
+      },
+      "body": {
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "booking_id": "00000000-0000-4000-8000-000000000004",
+        "car_id": "00000000-0000-4000-8000-000000000201",
+        "status": "finished",
+        "started_at": "2026-11-18T08:02:00Z",
+        "ended_at": "2026-11-18T08:48:28Z",
+        "total_kopecks": 50010,
+        "payment_status": "pending"
+      }
+    }
+  },
+  "finish_outside_zone": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/trips/00000000-0000-4000-8000-000000000008/finish",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>",
+        "Idempotency-Key": "00000000-0000-4000-8000-000000000019"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000056"
+      },
+      "body": {
+        "error": {
+          "code": "outside_finish_zone",
+          "message": "Точка вне зоны завершения",
+          "request_id": "00000000-0000-4000-8000-000000000056"
+        }
+      }
+    }
+  },
+  "payment_initial": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/payments/webhook",
+      "headers": {
+        "Authorization": "Bearer <operator-jwt>"
+      },
+      "body": {
+        "event_id": "00000000-0000-4000-8000-000000000006",
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "amount_kopecks": 50010,
+        "status": "succeeded"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000057"
+      },
+      "body": {
+        "status": "ok"
+      }
+    }
+  },
+  "payment_repeat": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/payments/webhook",
+      "headers": {
+        "Authorization": "Bearer <operator-jwt>"
+      },
+      "body": {
+        "event_id": "00000000-0000-4000-8000-000000000006",
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "amount_kopecks": 50010,
+        "status": "succeeded"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000058"
+      },
+      "body": {
+        "status": "ok"
+      }
+    }
+  },
+  "payment_payload_mismatch": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/payments/webhook",
+      "headers": {
+        "Authorization": "Bearer <operator-jwt>"
+      },
+      "body": {
+        "event_id": "00000000-0000-4000-8000-000000000006",
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "amount_kopecks": 50011,
+        "status": "succeeded"
+      }
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-000000000059"
+      },
+      "body": {
+        "error": {
+          "code": "payment_event_conflict",
+          "message": "Это событие оплаты уже принято с другими данными",
+          "request_id": "00000000-0000-4000-8000-000000000059"
+        }
+      }
+    }
+  },
+  "payment_client_forbidden": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/payments/webhook",
+      "headers": {
+        "Authorization": "Bearer <client-jwt>"
+      },
+      "body": {
+        "event_id": "00000000-0000-4000-8000-000000000006",
+        "trip_id": "00000000-0000-4000-8000-000000000005",
+        "amount_kopecks": 50010,
+        "status": "succeeded"
+      }
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-00000000005a"
+      },
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Недопустимая роль",
+          "request_id": "00000000-0000-4000-8000-00000000005a"
+        }
+      }
+    }
+  },
+  "history": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/trips",
+      "headers": {
+        "Authorization": "Bearer <renewed-client-jwt>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-00000000005b"
+      },
+      "body": {
+        "items": [
+          {
+            "trip_id": "00000000-0000-4000-8000-000000000005",
+            "booking_id": "00000000-0000-4000-8000-000000000004",
+            "car_id": "00000000-0000-4000-8000-000000000201",
+            "status": "finished",
+            "started_at": "2026-11-18T08:02:00Z",
+            "ended_at": "2026-11-18T08:48:28Z",
+            "total_kopecks": 50010,
+            "payment_status": "paid"
+          }
+        ]
+      }
+    }
+  },
+  "operator_telemetry": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/operator/cars/00000000-0000-4000-8000-000000000201/telemetry",
+      "headers": {
+        "Authorization": "Bearer <operator-jwt>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "X-Request-ID": "00000000-0000-4000-8000-00000000005c"
+      },
+      "body": {
+        "car_id": "00000000-0000-4000-8000-000000000201",
+        "observed_at": "2026-11-18T08:48:25Z",
+        "position": {
+          "lat": 55.7558,
+          "lon": 37.6173
+        },
+        "fuel_pct": 78.4,
+        "doors_locked": false,
+        "ignition_on": false
+      }
+    }
+  },
+  "pricing": {
+    "rates": {
+      "driving": 1190,
+      "waiting": 450
+    },
+    "segments": [
+      {
+        "mode": "driving",
+        "seconds": 1617
+      },
+      {
+        "mode": "waiting",
+        "seconds": 451
+      },
+      {
+        "mode": "driving",
+        "seconds": 720
+      }
+    ],
+    "total_kopecks": 50010
+  }
+}

@@ -1,0 +1,45 @@
+services:
+  postgres:
+    mem_limit: 512m
+  redis:
+    mem_limit: 128m
+  nats:
+    mem_limit: 192m
+  auth-gw:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-auth-gw:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 256m
+  fleet:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-fleet:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 256m
+  rental:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-rental:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 256m
+  iot:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-iot:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 192m
+  simulator:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-iot:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 128m
+  analytics:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-analytics:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 256m
+  prometheus:
+    mem_limit: 256m
+  loki:
+    mem_limit: 384m
+  alloy:
+    mem_limit: 256m
+  grafana:
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:?set GRAFANA_ROOT_URL}
+    mem_limit: 320m
+  nginx:
+    build: !reset null
+    image: ${APP_IMAGE_PREFIX:?set APP_IMAGE_PREFIX}-nginx:${APP_IMAGE_TAG:?set APP_IMAGE_TAG}
+    mem_limit: 96m

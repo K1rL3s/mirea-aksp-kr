@@ -1,0 +1,126 @@
+{
+  "uid": "rental-analytics",
+  "title": "Показатели аренды",
+  "schemaVersion": 41,
+  "editable": false,
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Завершённые поездки",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "analytics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "analytics"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS \"Поездки\" FROM trip_facts WHERE $__timeFilter(ended_at)",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Выручка",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "analytics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "analytics"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT (COALESCE(sum(amount_kopecks), 0) * 0.01)::text AS \"Рубли\" FROM payment_facts WHERE $__timeFilter(paid_at)",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Загрузка автомобилей",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "analytics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "analytics"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT car_id::text AS \"Автомобиль\",\n       sum(extract(epoch FROM least(ended_at, $__timeTo()::timestamptz)\n            - greatest(started_at, $__timeFrom()::timestamptz))) AS \"Занято, с\"\nFROM trip_facts\nWHERE started_at < $__timeTo() AND ended_at > $__timeFrom() AND ended_at > started_at\nGROUP BY car_id\nORDER BY 2 DESC, car_id",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Спрос по районам",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "analytics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "analytics"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(pickup_district, 'Без района') AS \"Район\", count(*) AS \"Брони\"\nFROM booking_facts\nWHERE $__timeFilter(created_at)\nGROUP BY pickup_district\nORDER BY 2 DESC, 1",
+          "format": "table"
+        }
+      ]
+    }
+  ]
+}

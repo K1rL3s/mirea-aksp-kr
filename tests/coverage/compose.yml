@@ -1,0 +1,33 @@
+x-runtime-coverage: &runtime-coverage
+  PYTHONPATH: /coverage:/app
+  COVERAGE_PROCESS_START: /coverage/.coveragerc
+
+services:
+  auth-gw:
+    environment: *runtime-coverage
+    volumes: &coverage-volume
+      - coverage:/coverage
+  fleet:
+    environment: *runtime-coverage
+    volumes: *coverage-volume
+  rental:
+    environment: *runtime-coverage
+    volumes: *coverage-volume
+  iot:
+    environment: &iot-coverage
+      <<: *runtime-coverage
+      PYTHONPATH: /coverage:/app:/app/services/iot
+    volumes: *coverage-volume
+  simulator:
+    environment: *iot-coverage
+    volumes: *coverage-volume
+  analytics:
+    environment: *runtime-coverage
+    volumes: *coverage-volume
+  checks:
+    environment:
+      COVERAGE_RCFILE: /coverage/.coveragerc
+    volumes: *coverage-volume
+
+volumes:
+  coverage:

@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="dfd-context" name="Страница 1">
+    <mxGraphModel dx="760" dy="360" grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="760" pageHeight="360" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="client" value="Клиент" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;rounded=0;fillColor=#fbfbfb;strokeColor=#41586c;strokeWidth=1.5;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="0" y="12" width="140" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="operator" value="Оператор" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;rounded=0;fillColor=#fbfbfb;strokeColor=#41586c;strokeWidth=1.5;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="0" y="205" width="140" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="sim" value="Симулятор" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;rounded=0;fillColor=#fbfbfb;strokeColor=#41586c;strokeWidth=1.5;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="12" width="140" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="tiles" value="&lt;span style=&quot;font-size:14px&quot;&gt;Картографический&lt;br&gt;сервис&lt;/span&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;rounded=0;fillColor=#fbfbfb;strokeColor=#41586c;strokeWidth=1.5;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="205" width="140" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="system" value="&lt;b&gt;0&lt;/b&gt;&lt;br&gt;Система&lt;br&gt;каршеринга" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;rounded=1;arcSize=10;fillColor=#e7eff5;strokeColor=#41586c;strokeWidth=1.5;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="288" y="12" width="184" height="308" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.24;entryX=0;entryY=0.08961;" edge="1" parent="1" source="client" target="system">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="Данные входа,&lt;br&gt;запросы аренды" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="144" y="0" width="140" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=0;exitY=0.36932;entryX=1;entryY=0.98913;" edge="1" parent="1" source="system" target="client">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="Карта, бронь,&lt;br&gt;поездки, оплата" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="144" y="87" width="140" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.24;entryX=0;entryY=0.71623;" edge="1" parent="1" source="operator" target="system">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="Настройки парка,&lt;br&gt;проверка, оплата,&lt;br&gt;запросы отчётов" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="142" y="180" width="145" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=0;exitY=0.93084;entryX=1;entryY=0.81565;" edge="1" parent="1" source="system" target="operator">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l8" value="Данные парка,&lt;br&gt;состояние, отчёты" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="142" y="259" width="145" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=0;exitY=0.24;entryX=1;entryY=0.08961;" edge="1" parent="1" source="sim" target="system">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l10" value="Телеметрия,&lt;br&gt;подтверждения" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="477" y="0" width="139" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.36932;entryX=0;entryY=0.98913;" edge="1" parent="1" source="system" target="sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l12" value="Команды дверей" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="477" y="87" width="139" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=0;exitY=0.24;entryX=1;entryY=0.71623;" edge="1" parent="1" source="tiles" target="system">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l14" value="Тайлы карты" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="477" y="189" width="139" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.93084;entryX=0;entryY=0.81565;" edge="1" parent="1" source="system" target="tiles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l16" value="Запросы тайлов" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="477" y="259" width="139" height="38" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

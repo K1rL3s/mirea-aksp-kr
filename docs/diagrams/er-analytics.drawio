@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="er-analytics" name="Страница 1">
+    <mxGraphModel dx="699" dy="340" grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="699" pageHeight="340" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="b" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:230px;box-sizing:border-box&quot;&gt;booking_facts&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  booking_id&lt;/div&gt;&lt;div&gt;car_id, created_at&lt;/div&gt;&lt;div&gt;pickup_district&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="17" width="232" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="t" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:339px;box-sizing:border-box&quot;&gt;trip_facts&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  trip_id&lt;/div&gt;&lt;div&gt;UQ  booking_id&lt;/div&gt;&lt;div&gt;car_id, finish_zone_id&lt;/div&gt;&lt;div&gt;started_at, ended_at&lt;/div&gt;&lt;div&gt;total_kopecks&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="356" y="0" width="341" height="137" as="geometry" />
+        </mxCell>
+        <mxCell id="s" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:230px;box-sizing:border-box&quot;&gt;processed_events&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  event_id&lt;/div&gt;&lt;div&gt;processed_at&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="233" width="232" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:339px;box-sizing:border-box&quot;&gt;payment_facts&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  trip_id&lt;/div&gt;&lt;div&gt;UQ  payment_event_id&lt;/div&gt;&lt;div&gt;paid_at, amount_kopecks&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="356" y="223" width="341" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;dashed=1;startArrow=none;endArrow=none;" edge="1" parent="1" source="b" target="t">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;dashed=1;startArrow=none;endArrow=none;" edge="1" parent="1" source="t" target="p">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="booking_id" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="239" y="41" width="108" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="trip_id" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="457" y="170" width="60" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="Пунктир - связь при чтении" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;strokeColor=none;fillColor=none;fontSize=16;spacing=0;verticalAlign=middle;align=left;" vertex="1" parent="1">
+          <mxGeometry x="10" y="179" width="271" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

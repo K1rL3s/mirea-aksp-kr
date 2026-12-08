@@ -1,0 +1,251 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile>
+  <diagram id="sequence-start" name="Начало и режим ожидания">
+    <mxGraphModel grid="0" page="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="client" value="&lt;b&gt;Клиент / SPA&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;">
+          <mxGeometry as="geometry" x="8" y="0" width="144" height="51" />
+        </mxCell>
+        <mxCell id="client-life" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#ffffff;spacing=4;shape=line;direction=south;dashed=1;dashPattern=4 4;strokeColor=#80a0b0;">
+          <mxGeometry as="geometry" x="80" y="51" width="1" height="716" />
+        </mxCell>
+        <mxCell id="gateway" value="&lt;b&gt;auth-gw&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;">
+          <mxGeometry as="geometry" x="172" y="0" width="144" height="51" />
+        </mxCell>
+        <mxCell id="gateway-life" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#ffffff;spacing=4;shape=line;direction=south;dashed=1;dashPattern=4 4;strokeColor=#80a0b0;">
+          <mxGeometry as="geometry" x="244" y="51" width="1" height="716" />
+        </mxCell>
+        <mxCell id="rental" value="&lt;b&gt;rental&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;">
+          <mxGeometry as="geometry" x="342" y="0" width="144" height="51" />
+        </mxCell>
+        <mxCell id="rental-life" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#ffffff;spacing=4;shape=line;direction=south;dashed=1;dashPattern=4 4;strokeColor=#80a0b0;">
+          <mxGeometry as="geometry" x="414" y="51" width="1" height="716" />
+        </mxCell>
+        <mxCell id="iot" value="&lt;b&gt;iot&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;">
+          <mxGeometry as="geometry" x="508" y="0" width="144" height="51" />
+        </mxCell>
+        <mxCell id="iot-life" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#ffffff;spacing=4;shape=line;direction=south;dashed=1;dashPattern=4 4;strokeColor=#80a0b0;">
+          <mxGeometry as="geometry" x="580" y="51" width="1" height="716" />
+        </mxCell>
+        <mxCell id="sim" value="&lt;b&gt;Симулятор&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;">
+          <mxGeometry as="geometry" x="674" y="0" width="144" height="51" />
+        </mxCell>
+        <mxCell id="sim-life" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#ffffff;spacing=4;shape=line;direction=south;dashed=1;dashPattern=4 4;strokeColor=#80a0b0;">
+          <mxGeometry as="geometry" x="746" y="51" width="1" height="716" />
+        </mxCell>
+        <mxCell id="alt" value="alt [Открытие подтверждено, бронь действует]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;">
+          <mxGeometry as="geometry" x="0" y="196" width="840" height="257" />
+        </mxCell>
+        <mxCell id="alt-else" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" y="357" width="840" height="1" />
+        </mxCell>
+        <mxCell id="alt-else-label" value="[3 с без ответа / отказ / бронь не действует]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;">
+          <mxGeometry as="geometry" x="4" y="358" width="832" height="28" />
+        </mxCell>
+        <mxCell id="loop" value="opt [Поездка началась]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;">
+          <mxGeometry as="geometry" x="0" y="481" width="840" height="274" />
+        </mxCell>
+        <mxCell id="client-87-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="87" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-87-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="87" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-2" value="Начать поездку" edge="1" parent="1" source="client-87-out" target="gateway-87-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-123-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="123" width="1" height="1" />
+        </mxCell>
+        <mxCell id="rental-123-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="123" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-3" value="Начать по брони" edge="1" parent="1" source="gateway-123-out" target="rental-123-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rental-154-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="154" width="1" height="1" />
+        </mxCell>
+        <mxCell id="iot-154-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="580" y="154" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-4" value="Открыть [NATS]" edge="1" parent="1" source="rental-154-out" target="iot-154-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="iot-181-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="580" y="181" width="1" height="1" />
+        </mxCell>
+        <mxCell id="sim-181-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="746" y="181" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-5" value="Открыть [NATS]" edge="1" parent="1" source="iot-181-out" target="sim-181-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sim-249-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="746" y="249" width="1" height="1" />
+        </mxCell>
+        <mxCell id="iot-249-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="580" y="249" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-6" value="Авто открыто" edge="1" parent="1" source="sim-249-out" target="iot-249-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="iot-280-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="580" y="280" width="1" height="1" />
+        </mxCell>
+        <mxCell id="rental-280-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="280" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-7" value="Подтверждение" edge="1" parent="1" source="iot-280-out" target="rental-280-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rental-309-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="309" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-309-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="309" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-8" value="Поездка начата" edge="1" parent="1" source="rental-309-out" target="gateway-309-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-338-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="338" width="1" height="1" />
+        </mxCell>
+        <mxCell id="client-338-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="338" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-9" value="Движение" edge="1" parent="1" source="gateway-338-out" target="client-338-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rental-411-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="411" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-411-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="411" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-10" value="Переход не подтверждён" edge="1" parent="1" source="rental-411-out" target="gateway-411-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-439-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="439" width="1" height="1" />
+        </mxCell>
+        <mxCell id="client-439-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="439" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-11" value="Ошибка начала" edge="1" parent="1" source="gateway-439-out" target="client-439-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="client-548-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="548" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-548-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="548" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-12" value="Ждать" edge="1" parent="1" source="client-548-out" target="gateway-548-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-575-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="575" width="1" height="1" />
+        </mxCell>
+        <mxCell id="rental-575-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="575" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-13" value="Ожидание" edge="1" parent="1" source="gateway-575-out" target="rental-575-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rental-599-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="599" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-599-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="599" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-14" value="Режим ожидания" edge="1" parent="1" source="rental-599-out" target="gateway-599-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-627-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="627" width="1" height="1" />
+        </mxCell>
+        <mxCell id="client-627-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="627" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-15" value="Ожидание" edge="1" parent="1" source="gateway-627-out" target="client-627-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="client-657-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="657" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-657-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="657" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-16" value="Продолжить" edge="1" parent="1" source="client-657-out" target="gateway-657-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-687-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="687" width="1" height="1" />
+        </mxCell>
+        <mxCell id="rental-687-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="687" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-17" value="Движение" edge="1" parent="1" source="gateway-687-out" target="rental-687-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rental-713-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="414" y="713" width="1" height="1" />
+        </mxCell>
+        <mxCell id="gateway-713-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="713" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-18" value="Режим движения" edge="1" parent="1" source="rental-713-out" target="gateway-713-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway-739-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="244" y="739" width="1" height="1" />
+        </mxCell>
+        <mxCell id="client-739-in" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">
+          <mxGeometry as="geometry" x="80" y="739" width="1" height="1" />
+        </mxCell>
+        <mxCell id="arrow-19" value="Движение" edge="1" parent="1" source="gateway-739-out" target="client-739-in" style="html=1;rounded=0;fontFamily=Arial;fontSize=19;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.35;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=open;endFill=0;exitX=0;exitY=0;entryX=0;entryY=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 3;">
+          <mxGeometry as="geometry" x="0" relative="1">
+            <mxPoint as="offset" x="0" y="-15" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

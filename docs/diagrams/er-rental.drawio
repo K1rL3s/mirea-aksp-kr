@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="er-rental" name="Страница 1">
+    <mxGraphModel dx="746" dy="758" grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="746" pageHeight="758" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="bookings" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:258px;box-sizing:border-box&quot;&gt;bookings&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  booking_id&lt;/div&gt;&lt;div&gt;user_id, car_id, status&lt;/div&gt;&lt;div&gt;created_at, expires_at&lt;/div&gt;&lt;div&gt;pickup_district, tariff_id&lt;/div&gt;&lt;div&gt;drive_kopecks_per_min&lt;/div&gt;&lt;div&gt;wait_kopecks_per_min&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="260" height="161" as="geometry" />
+        </mxCell>
+        <mxCell id="active" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:316px;box-sizing:border-box&quot;&gt;active_rentals&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK, FK  booking_id&lt;/div&gt;&lt;div&gt;UQ  car_id&lt;/div&gt;&lt;div&gt;UQ  user_id&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="423" y="0" width="318" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="trips" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:258px;box-sizing:border-box&quot;&gt;trips&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  trip_id&lt;/div&gt;&lt;div&gt;UQ, FK  booking_id&lt;/div&gt;&lt;div&gt;status, finish_zone_id&lt;/div&gt;&lt;div&gt;started_at, ended_at&lt;/div&gt;&lt;div&gt;total_kopecks&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="238" width="260" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="segments" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:316px;box-sizing:border-box&quot;&gt;trip_segments&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK, FK  trip_id&lt;/div&gt;&lt;div&gt;PK  segment_no&lt;/div&gt;&lt;div&gt;mode, started_at, ended_at&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="423" y="176" width="318" height="103" as="geometry" />
+        </mxCell>
+        <mxCell id="payments" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:316px;box-sizing:border-box&quot;&gt;payments&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK, FK  trip_id&lt;/div&gt;&lt;div&gt;status, amount_kopecks, paid_at&lt;/div&gt;&lt;div&gt;UQ  payment_event_id&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="423" y="326" width="318" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="versions" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:258px;box-sizing:border-box&quot;&gt;car_versions&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  car_id&lt;/div&gt;&lt;div&gt;car_version&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="488" width="260" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="outbox" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:258px;box-sizing:border-box&quot;&gt;outbox_events&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  event_id&lt;/div&gt;&lt;div&gt;subject, body&lt;/div&gt;&lt;div&gt;occurred_at, published_at&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="616" width="260" height="103" as="geometry" />
+        </mxCell>
+        <mxCell id="requests" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:316px;box-sizing:border-box&quot;&gt;request_operations&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  user_id, method, path,&lt;/div&gt;&lt;div&gt;       idempotency_key&lt;/div&gt;&lt;div&gt;request_body&lt;/div&gt;&lt;div&gt;response_status, response_body&lt;/div&gt;&lt;div&gt;UQ  command_id&lt;/div&gt;&lt;div&gt;command_body, finish_zone_id&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="423" y="488" width="318" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.2972;entryX=0;entryY=0.4785;startArrow=ERone;startFill=0;endArrow=ERzeroToOne;endFill=0;" edge="1" parent="1" source="bookings" target="active">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=ERone;startFill=0;endArrow=ERzeroToOne;endFill=0;" edge="1" parent="1" source="bookings" target="trips">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.27;entryX=0;entryY=0.5;startArrow=ERone;startFill=0;endArrow=ERoneToMany;endFill=0;" edge="1" parent="1" source="trips" target="segments">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="341" y="276" />
+              <mxPoint x="341" y="227" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.76;entryX=0;entryY=0.5;startArrow=ERone;startFill=0;endArrow=ERzeroToOne;endFill=0;" edge="1" parent="1" source="trips" target="payments">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="341" y="346" />
+              <mxPoint x="341" y="377" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

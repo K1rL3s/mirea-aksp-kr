@@ -1,0 +1,14 @@
+[run]
+source = services
+omit =
+    */migrations/*
+    */tests/*
+parallel = true
+relative_files = true
+sigterm = true
+data_file = /coverage/.coverage
+
+[report]
+include_namespace_packages = true
+precision = 2
+show_missing = true

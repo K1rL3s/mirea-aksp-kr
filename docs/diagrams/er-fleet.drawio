@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="er-fleet" name="Страница 1">
+    <mxGraphModel dx="709" dy="380" grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="709" pageHeight="380" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="tariffs" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:262px;box-sizing:border-box&quot;&gt;tariffs&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  tariff_id&lt;/div&gt;&lt;div&gt;name&lt;/div&gt;&lt;div&gt;drive_kopecks_per_min&lt;/div&gt;&lt;div&gt;wait_kopecks_per_min&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="46" width="264" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cars" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:314px;box-sizing:border-box&quot;&gt;cars&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  car_id&lt;/div&gt;&lt;div&gt;FK  tariff_id&lt;/div&gt;&lt;div&gt;UQ  plate&lt;/div&gt;&lt;div&gt;model, enabled&lt;/div&gt;&lt;div&gt;occupied, rental_version&lt;/div&gt;&lt;div&gt;position, position_observed_at&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="391" y="0" width="316" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="zones" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:262px;box-sizing:border-box&quot;&gt;zones&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  zone_id&lt;/div&gt;&lt;div&gt;name, district&lt;/div&gt;&lt;div&gt;polygon, enabled&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="0" y="230" width="264" height="103" as="geometry" />
+        </mxCell>
+        <mxCell id="seen" value="&lt;div style=&quot;background:#e7eff5;text-align:center;padding:5px;font-weight:bold;border-bottom:1px solid #41586c;width:314px;box-sizing:border-box&quot;&gt;processed_events&lt;/div&gt;&lt;div style=&quot;padding:5px 8px;line-height:1.19&quot;&gt;&lt;div&gt;PK  event_id&lt;/div&gt;&lt;div&gt;processed_at&lt;/div&gt;&lt;/div&gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#172434;spacing=4;fillColor=#ffffff;strokeColor=#41586c;strokeWidth=1.5;spacing=0;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="391" y="230" width="316" height="103" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeColor=#41586c;strokeWidth=1.45;endArrow=block;endFill=1;exitX=1;exitY=0.45;entryX=0;entryY=0.618;startArrow=ERone;startFill=0;endArrow=ERzeroToMany;endFill=0;" edge="1" parent="1" source="tariffs" target="cars">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

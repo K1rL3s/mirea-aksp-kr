@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API каршеринга</title>
+    <link rel="stylesheet" href="/api-docs/swagger-ui.css" />
+    <link rel="stylesheet" href="/api-docs/docs.css" />
+    <script defer src="/api-docs/swagger-ui-bundle.js"></script>
+    <script defer src="/api-docs/swagger.js"></script>
+  </head>
+  <body>
+    <header class="docs-nav" hidden>
+      <label for="access-filter">Операции для</label>
+      <select id="access-filter">
+        <option value="all">Всех ролей</option>
+        <option value="client">Клиента</option>
+        <option value="operator">Оператора</option>
+      </select>
+      <a href="/api-docs/openapi.json" download="openapi.json">Скачать OpenAPI</a>
+    </header>
+    <main id="swagger-ui"></main>
+    <p id="docs-error" role="alert" hidden>Не удалось загрузить схему OpenAPI. Обновите страницу.</p>
+  </body>
+</html>

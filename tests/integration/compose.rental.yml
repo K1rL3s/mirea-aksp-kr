@@ -1,0 +1,4 @@
+services:
+  rental:
+    environment:
+      IOT_URL: http://checks:8002
