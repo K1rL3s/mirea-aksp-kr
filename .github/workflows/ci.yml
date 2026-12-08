@@ -40,7 +40,7 @@ jobs:
       APP_IMAGE_TAG: ${{ github.sha }}
       APP_IMAGES: auth-gw fleet rental iot analytics nginx
       IMAGE_SOURCE: ${{ github.server_url }}/${{ github.repository }}
-      COMPOSE_PROJECT_NAME: aksp-images-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_PROJECT_NAME: aksp-${{ github.run_id }}-${{ github.run_attempt }}
       COMPOSE_FILE: docker-compose.yml:infra/compose.images.yml
       NGINX_PORT: "8080"
       GRAFANA_ROOT_URL: http://localhost:8080/grafana/
