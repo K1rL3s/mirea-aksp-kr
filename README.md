@@ -84,7 +84,7 @@ docker compose -f docker-compose.yml -f infra/compose.docs.yml up -d --build --w
 
 ### Автопарк
 
-При первом запуске миграция `fleet` добавляет четыре демонстрационных автомобиля, два тарифа и две зоны. Через `GET /api/v1/cars/nearby?lat=55.7558&lon=37.6173&radius_m=2000` клиент получает доступные машины и расстояние до них в метрах. В `GET /api/v1/zones` попадают действующие зоны. Оператор читает и изменяет автомобили, тарифы и зоны по путям `/api/v1/operator/*`. [Контракт REST](docs/contracts/rest.md)
+При первом запуске миграция `fleet` добавляет четыре демонстрационных автомобиля, два тарифа и семь зон завершения. [Границы демозон](services/fleet/migrations/0004_zones.geojson) привязаны к дорогам и набережным. Данные © [участники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), [OpenMapTiles](https://openmaptiles.org/) и [OpenFreeMap](https://openfreemap.org/). Через `GET /api/v1/cars/nearby?lat=55.7558&lon=37.6173&radius_m=2000` клиент получает доступные машины и расстояние до них в метрах. В `GET /api/v1/zones` попадают действующие зоны. Оператор читает и изменяет автомобили, тарифы и зоны по путям `/api/v1/operator/*`. [Контракт REST](docs/contracts/rest.md)
 
 `fleet` проверяет `AUTH_GW_FLEET_TOKEN` и роль пользователя на запросах шлюза. Для внутренних запросов сервиса аренды задайте отдельный `RENTAL_FLEET_TOKEN`. Проверка завершения учитывает точки внутри действующего полигона и на его границе. При пересечении зон сервис выбирает зону с наименьшим UUID.
 

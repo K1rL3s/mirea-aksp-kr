@@ -37,15 +37,18 @@ def test_seeded_car_and_zones_are_visible_through_nginx(
     assert str(UUID(car["tariff"]["tariff_id"])) == car["tariff"]["tariff_id"]
     assert {key: car["tariff"][key] for key in ECONOMY} == ECONOMY
     zones = edge.get("/zones", headers=headers).raise_for_status().json()["items"]
-    assert {zone["name"] for zone in zones} == {"Центр", "Шереметьево"}
+    assert {zone["name"] for zone in zones} == {
+        "Центр",
+        "Шереметьево",
+        "МИРЭА",
+        "ВДНХ",
+        "Парк Победы",
+        "Технопарк",
+        "Университет",
+    }
+    for zone in zones:
+        assert zone["polygon"][0] == zone["polygon"][-1]
     center = next(zone for zone in zones if zone["name"] == "Центр")
-    assert center["polygon"] == [
-        {"lat": 55.70, "lon": 37.50},
-        {"lat": 55.70, "lon": 37.72},
-        {"lat": 55.80, "lon": 37.72},
-        {"lat": 55.80, "lon": 37.50},
-        {"lat": 55.70, "lon": 37.50},
-    ]
     assert center["enabled"]
     assert center["district"] == "Центральный"
 
@@ -271,7 +274,19 @@ def test_zone_editing_and_inclusive_finish_check(
         }
 
     check(CENTER, center["zone_id"])
-    check({"lat": 55.70, "lon": 37.61}, center["zone_id"])
+    check(center["polygon"][0], center["zone_id"])
+    check({"lat": 55.70, "lon": 37.61}, None)
+    for name, lat, lon in (
+        ("Шереметьево", 55.968, 37.415),
+        ("МИРЭА", 55.6512, 37.412),
+        ("МИРЭА", 55.6543, 37.4148),
+        ("ВДНХ", 55.8225, 37.64),
+        ("Парк Победы", 55.7337, 37.4922),
+        ("Технопарк", 55.694, 37.664),
+        ("Университет", 55.6924, 37.5327),
+    ):
+        expected = next(zone["zone_id"] for zone in listed if zone["name"] == name)
+        check({"lat": lat, "lon": lon}, expected)
     check({"lat": 55.69, "lon": 37.61}, None)
 
     zone_id = UUID(int=1)
