@@ -7,3 +7,10 @@
 
 client/node_modules/
 client/dist/
+export/
+.worktrees/
+.superpowers/
+.idea/
+sdo/
+.mypy_cache/
+.import_linter_cache/

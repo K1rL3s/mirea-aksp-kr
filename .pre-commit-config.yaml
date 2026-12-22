@@ -1,0 +1,75 @@
+minimum_prek_version: "0.5.9"
+default_stages: [pre-commit]
+exclude: '(^|/)(\.env($|\.(?!example$))|node_modules/|\.venv/)|^(export|\.worktrees|sdo|client/dist)/'
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^docs/Указания\.md$
+        args: [--check, --markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+        exclude: ^docs/((Указания|Dima)\.md|diagrams/[^/]+\.drawio)$
+        args: [--check]
+      - id: mixed-line-ending
+        args: [--fix=no]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+        exclude: ^infra/compose\.images\.yml$
+        args: [--disallow-unknown-tags]
+      - id: check-yaml
+        name: Compose с директивой !reset
+        files: ^infra/compose\.images\.yml$
+      - id: check-added-large-files
+        args: [--enforce-all, --maxkb=1024]
+        exclude: '^(Dima\.docx|docs/Dima-img/image8\.png|docs/defence/[^/]+\.(pdf|pptx)|Лесовой_ИКБО-10-24\.docx)$'
+  - repo: local
+    hooks:
+      - id: secrets
+        name: Проверка секретов
+        language: system
+        entry: uv run --locked python infra/check_secrets.py
+        types: [text]
+        exclude_types: [symlink]
+        exclude: &generated '(^|/)(uv\.lock|package-lock\.json|\.secrets\.baseline)$'
+      - id: codespell
+        name: Codespell
+        language: system
+        entry: uv run --locked codespell
+        types: [text]
+        exclude_types: [symlink]
+        exclude: *generated
+      - id: typos
+        name: Typos
+        language: system
+        entry: uv run --locked typos
+        types: [text]
+        exclude_types: [symlink]
+        exclude: *generated
+      - id: indented-noqa
+        name: Директивы Ruff в начале строки
+        language: pygrep
+        entry: '^[ \t]+#[ \t]*(ruff|flake8)[ \t]*:[ \t]*(?i:noqa)'
+        types_or: [python, pyi]
+      - id: python
+        name: Проверки Python и OpenAPI
+        language: system
+        entry: sh tests/check-python.sh
+        files: '\.pyi?$|^(\.env\.example|docs/contracts/rest-examples\.json|pyproject\.toml|uv\.lock|tests/check-python\.sh|justfile|\.pre-commit-config\.yaml)$'
+        pass_filenames: false
+      - id: frontend
+        name: Проверки клиента
+        language: system
+        entry: npm --prefix client run check
+        files: '^(client/|justfile$|\.pre-commit-config\.yaml$)'
+        pass_filenames: false
+      - id: shell
+        name: Синтаксис сценариев sh
+        language: system
+        entry: >-
+          sh -ec 'for file do sh -n "$file"; done' sh
+        files: '\.sh$'
+        require_serial: true

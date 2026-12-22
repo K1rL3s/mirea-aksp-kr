@@ -1,13 +1,16 @@
 import json
+from collections.abc import Iterator
 from html.parser import HTMLParser
-from importlib import import_module
+from pathlib import Path
 from uuid import UUID
 
 import httpx
 import pytest
 
+from infra.openapi import public
 
-def test_nginx_serves_spa_and_swagger_assets(web):
+
+def test_nginx_serves_spa_and_swagger_assets(web: httpx.Client) -> None:
     for path, marker in (("/", 'id="root"'), ("/api-docs/", 'id="swagger-ui"')):
         response = web.get(path)
         assert response.status_code == 200
@@ -34,10 +37,11 @@ def test_nginx_serves_spa_and_swagger_assets(web):
         assert web.get(path).status_code == 404
 
 
-def test_public_openapi_uses_the_live_routes_and_user_jwt(web):
+def test_public_openapi_uses_the_live_routes_and_user_jwt(web: httpx.Client) -> None:
     response = web.get("/api-docs/openapi.json")
     assert response.status_code == 200
     spec = response.json()
+    assert spec == public.public_schema()
     paths = spec["paths"]
     assert {
         (method, path.removeprefix("/api/v1")): operation["x-access"]
@@ -73,7 +77,7 @@ def test_public_openapi_uses_the_live_routes_and_user_jwt(web):
     }
     assert all(path.startswith("/api/v1/") for path in paths)
     assert spec["components"]["securitySchemes"] == {
-        "UserJWT": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}
+        "UserJWT": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
     }
     operations = [operation for path in paths.values() for operation in path.values()]
     assert len({item["operationId"] for item in operations}) == len(operations)
@@ -83,16 +87,17 @@ def test_public_openapi_uses_the_live_routes_and_user_jwt(web):
                 assert operation["security"] == []
             else:
                 assert operation["security"] == [{"UserJWT": []}]
-            for status, response in operation["responses"].items():
+            for status, definition in operation["responses"].items():
+                response = definition
                 if "$ref" in response:
                     name = response["$ref"].rsplit("/", 1)[-1]
                     response = spec["components"]["responses"][name]
                 assert response["headers"]["X-Request-ID"] == {
-                    "$ref": "#/components/headers/RequestId"
+                    "$ref": "#/components/headers/RequestId",
                 }
                 if int(status) >= 400:
                     assert response["content"]["application/json"]["schema"] == {
-                        "$ref": "#/components/schemas/ApiError"
+                        "$ref": "#/components/schemas/ApiError",
                     }
 
     assert spec["components"]["headers"]["RequestId"]["schema"] == {
@@ -102,7 +107,7 @@ def test_public_openapi_uses_the_live_routes_and_user_jwt(web):
     unauthorized = web.get("/api/v1/auth/me")
     assert unauthorized.status_code == 401
     assert UUID(unauthorized.headers["X-Request-ID"]) == UUID(
-        unauthorized.json()["error"]["request_id"]
+        unauthorized.json()["error"]["request_id"],
     )
 
     assert "422" not in paths["/api/v1/auth/me"]["get"]["responses"]
@@ -140,17 +145,17 @@ def test_public_openapi_uses_the_live_routes_and_user_jwt(web):
 
 
 @pytest.fixture
-def web():
+def web() -> Iterator[httpx.Client]:
     with httpx.Client(base_url="http://nginx", timeout=5) as client:
         yield client
 
 
 class Scripts(HTMLParser):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.sources = []
+        self.sources: list[str] = []
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "script":
             source = dict(attrs).get("src")
             if source:
@@ -158,15 +163,16 @@ class Scripts(HTMLParser):
 
 
 @pytest.mark.parametrize(
-    "rule", ["shared_errors", "rental_errors", "demo", "swagger_controls"]
+    "rule",
+    ["shared_errors", "rental_errors", "demo", "swagger_controls"],
 )
-def test_swagger_documents_the_scenario(web, rule):
+def test_swagger_documents_the_scenario(web: httpx.Client, rule: str) -> None:
     spec = web.get("/api-docs/openapi.json").json()
     paths = spec["paths"]
     nearby = paths["/api/v1/cars/nearby"]["get"]
     if rule == "shared_errors":
         assert nearby["responses"]["429"] == {
-            "$ref": "#/components/responses/RateLimited"
+            "$ref": "#/components/responses/RateLimited",
         }
         assert (
             paths["/api/v1/auth/login"]["post"]["responses"]["429"]
@@ -205,10 +211,10 @@ def test_swagger_documents_the_scenario(web, rule):
         assert web.get("/api-docs/docs.css").status_code == 200
 
 
-def test_public_examples_follow_the_exchange_file(monkeypatch, tmp_path):
-    for service in ("auth-gw", "fleet", "iot", "rental"):
-        monkeypatch.syspath_prepend(f"services/{service}")
-    public = import_module("infra.openapi.public")
+def test_public_examples_follow_the_exchange_file(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     examples = json.loads(public.EXAMPLES_PATH.read_text(encoding="utf-8"))
     examples["nearby"]["request"]["path"] = (
         "/api/v1/cars/nearby?lat=55.7558&lon=37.6173&radius_m=1357"

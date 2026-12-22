@@ -7,7 +7,7 @@ compose() {
 }
 
 probe() {
-    compose run -T --rm -e PYTHONPATH=/app checks \
+    compose run -T --rm -e PYTHONPATH=/app:/app/services/iot checks \
         uv run --no-sync python tests/integration/measure_recovery.py "$@"
 }
 

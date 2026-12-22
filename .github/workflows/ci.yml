@@ -17,9 +17,34 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Validate base Compose
-        run: docker compose --env-file .env.example -f docker-compose.yml config --quiet
-      - name: Run lint, tests and collect service coverage
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+      - name: Install locked dependencies
+        run: |
+          uv sync --locked --all-groups
+          npm --prefix client ci --ignore-scripts --no-audit --no-fund
+      - name: Run static checks
+        run: bash tests/check.sh
+      - name: Run unit tests and build client
+        run: |
+          uv run --locked pytest -q services tests/unit
+          npm --prefix client test
+          npm --prefix client run build
+      - name: Validate Compose files
+        env:
+          APP_IMAGE_PREFIX: local/carsharing
+          APP_IMAGE_TAG: test
+          GRAFANA_ROOT_URL: http://localhost/grafana/
+        run: |
+          docker compose --env-file .env.example -f docker-compose.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.yml -f infra/compose.images.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.yml -f infra/compose.docs.yml config --quiet
+      - name: Run tests and collect service coverage
         run: sh tests/coverage/check.sh
       - name: Print container logs
         if: failure()

@@ -6,6 +6,7 @@ services:
       - ./tests/integration/nats.conf:/etc/nats/nats-server.conf:ro
   checks:
     environment:
+      PYTEST_ADDOPTS: --allow-hosts=postgres,redis,nats,nginx,auth-gw,fleet,rental,iot,analytics,prometheus,loki
       NATS_CHECKS_PASSWORD: ${NATS_CHECKS_PASSWORD:?set NATS_CHECKS_PASSWORD}
       NATS_ANALYTICS_PASSWORD: ${NATS_ANALYTICS_PASSWORD:?set NATS_ANALYTICS_PASSWORD}
       GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}

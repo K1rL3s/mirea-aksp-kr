@@ -16,10 +16,8 @@ compose run --rm checks sh -ec '
     cp -r .venv/lib/python3.12/site-packages/coverage tests/coverage/sitecustomize.py tests/coverage/.coveragerc /coverage/
 '
 compose -f tests/integration/compose.rental.yml up -d --build --wait postgres redis nats auth-gw fleet rental nginx
-compose run --rm --use-aliases checks sh -ec '
-    uv run --no-sync ruff check .
-    uv run --no-sync ruff format --check .
-    uv run --no-sync coverage run -m pytest -q --ignore=tests/integration/test_iot.py --ignore=tests/integration/test_analytics.py
+compose -f tests/integration/compose.rental.yml run --rm --use-aliases checks sh -ec '
+    uv run --no-sync coverage run -m pytest -q --allow-hosts=postgres,redis,nats,nginx,auth-gw,fleet,rental --ignore=tests/integration/test_iot.py --ignore=tests/integration/test_analytics.py
 '
 compose up -d --build --wait rental iot simulator analytics prometheus loki alloy grafana
 compose run --rm checks uv run --no-sync coverage run -m pytest -q tests/integration/test_analytics.py tests/integration/test_iot.py

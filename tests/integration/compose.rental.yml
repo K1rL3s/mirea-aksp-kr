@@ -1,4 +1,8 @@
 services:
   rental:
     environment:
-      IOT_URL: http://checks:8002
+      IOT_URL: http://telemetry-probe:8002
+  checks:
+    networks:
+      private:
+        aliases: [telemetry-probe]

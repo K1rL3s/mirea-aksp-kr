@@ -2,6 +2,8 @@ import asyncio
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPMessage
+from typing import Any
 from urllib.error import HTTPError
 from urllib.request import urlopen
 from uuid import UUID, uuid4
@@ -12,12 +14,14 @@ import pytest
 import redis
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from nats.aio.client import Client
+from psycopg import Connection
 
 DATABASES = ("auth", "fleet", "rental", "analytics")
 
 
 @pytest.mark.parametrize("role", DATABASES)
-def test_postgres_role_owns_only_its_database(role):
+def test_postgres_role_owns_only_its_database(role: str) -> None:
     with postgres(role, role) as connection:
         connection.execute("CREATE TABLE b04_write_probe (value integer)")
         connection.execute("INSERT INTO b04_write_probe VALUES (42)")
@@ -32,14 +36,14 @@ def test_postgres_role_owns_only_its_database(role):
                 postgres(role, database).close()
 
 
-def test_postgis_is_available_to_fleet():
+def test_postgis_is_available_to_fleet() -> None:
     with postgres("fleet", "fleet") as connection:
         assert connection.execute(
-            "SELECT ST_SRID(ST_SetSRID(ST_MakePoint(37, 55), 4326))"
+            "SELECT ST_SRID(ST_SetSRID(ST_MakePoint(37, 55), 4326))",
         ).fetchone() == (4326,)
 
 
-def test_grafana_can_connect_but_cannot_create_tables():
+def test_grafana_can_connect_but_cannot_create_tables() -> None:
     with (
         postgres("grafana", "analytics") as connection,
         pytest.raises(psycopg.errors.InsufficientPrivilege),
@@ -50,8 +54,8 @@ def test_grafana_can_connect_but_cannot_create_tables():
         postgres("grafana", "rental").close()
 
 
-@pytest.mark.parametrize("role", ("rental", "iot"))
-def test_redis_user_can_only_access_its_prefix(role):
+@pytest.mark.parametrize("role", ["rental", "iot"])
+def test_redis_user_can_only_access_its_prefix(role: str) -> None:
     other_prefix = "iot" if role == "rental" else "rental"
     suffix = f"b04:{uuid4().hex}"
     key = f"{role}:{suffix}"
@@ -69,7 +73,7 @@ def test_redis_user_can_only_access_its_prefix(role):
             client.keys("*")
 
 
-def test_redis_rejects_unauthenticated_requests():
+def test_redis_rejects_unauthenticated_requests() -> None:
     with (
         redis.Redis(host="redis") as client,
         pytest.raises(redis.exceptions.AuthenticationError),
@@ -77,7 +81,7 @@ def test_redis_rejects_unauthenticated_requests():
         client.ping()
 
 
-def test_redis_rental_can_receive_only_its_expiration_notifications():
+def test_redis_rental_can_receive_only_its_expiration_notifications() -> None:
     pattern = "__keyspace@0__:rental:*"
     with redis_user("rental") as client, client.pubsub() as subscription:
         subscription.psubscribe(pattern)
@@ -94,18 +98,19 @@ def test_redis_rental_can_receive_only_its_expiration_notifications():
             subscription.get_message(timeout=2)
 
 
-def test_jetstream_answers_requests():
+def test_jetstream_answers_requests() -> None:
     asyncio.run(check_jetstream())
 
 
 @pytest.mark.parametrize(
-    "path", ("/health", "/metrics", "/internal/v1/test", "/api/v2/test")
+    "path",
+    ["/health", "/metrics", "/internal/v1/test", "/api/v2/test"],
 )
-def test_nginx_keeps_internal_routes_private(path):
+def test_nginx_keeps_internal_routes_private(path: str) -> None:
     assert edge_status(path) == 404
 
 
-def test_nginx_rate_limits_public_api():
+def test_nginx_rate_limits_public_api() -> None:
     with ThreadPoolExecutor(max_workers=30) as pool:
         replies = list(pool.map(edge_response, ["/api/v1/b04-probe"] * 30))
     limited = [(headers, body) for status, headers, body in replies if status == 429]
@@ -117,7 +122,7 @@ def test_nginx_rate_limits_public_api():
 
 
 @pytest.mark.parametrize("database", DATABASES)
-def test_alembic_resolves_separate_revision_paths(database):
+def test_alembic_resolves_separate_revision_paths(database: str) -> None:
     config = Config("alembic.ini", ini_section=database)
     script = ScriptDirectory.from_config(config)
     service = "auth-gw" if database == "auth" else database
@@ -125,7 +130,7 @@ def test_alembic_resolves_separate_revision_paths(database):
     assert script.version_locations[0].endswith(f"/services/{service}/migrations")
 
 
-def postgres(role, database):
+def postgres(role: str, database: str) -> Connection[tuple[Any, ...]]:
     return psycopg.connect(
         host="postgres",
         dbname=database,
@@ -135,7 +140,7 @@ def postgres(role, database):
     )
 
 
-def redis_user(role):
+def redis_user(role: str) -> redis.Redis:
     return redis.Redis(
         host="redis",
         username=role,
@@ -145,7 +150,7 @@ def redis_user(role):
     )
 
 
-async def check_jetstream():
+async def check_jetstream() -> None:
     async with await broker_connect() as client:
         jetstream = client.jetstream(timeout=2)
         stream = f"B04_{uuid4().hex}"
@@ -159,11 +164,11 @@ async def check_jetstream():
             await jetstream.delete_stream(stream)
 
 
-def edge_status(path):
+def edge_status(path: str) -> int:
     return edge_response(path)[0]
 
 
-def edge_response(path):
+def edge_response(path: str) -> tuple[int, HTTPMessage, bytes]:
     try:
         response = urlopen(f"http://nginx{path}", timeout=5)
     except HTTPError as error:
@@ -172,7 +177,7 @@ def edge_response(path):
         return response.status, response.headers, response.read()
 
 
-async def broker_connect():
+async def broker_connect() -> Client:
     return await nats.connect(
         "nats://nats:4222",
         user="checks",
@@ -182,14 +187,20 @@ async def broker_connect():
     )
 
 
-def test_nats_requires_component_credentials():
-    async def authenticate():
-        with pytest.raises(nats.errors.Error, match="Authorization Violation"):
-            await nats.connect(
-                "nats://nats:4222",
-                allow_reconnect=False,
-                connect_timeout=1,
-                max_reconnect_attempts=1,
-            )
+def test_nats_requires_component_credentials() -> None:
+    async def authenticate() -> None:
+        async with Client() as client:
+            with pytest.raises(nats.errors.Error, match="Authorization Violation"):
+                await client.connect(
+                    "nats://nats:4222",
+                    allow_reconnect=False,
+                    connect_timeout=1,
+                    max_reconnect_attempts=1,
+                )
 
     asyncio.run(authenticate())
+
+
+def require_row[Row](row: Row | None) -> Row:
+    assert row is not None
+    return row

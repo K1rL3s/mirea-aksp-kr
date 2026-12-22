@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS web
 WORKDIR /client
 COPY client/package.json client/package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
 COPY client/ ./
 RUN npm run build && cp node_modules/swagger-ui-dist/swagger-ui.css \
     node_modules/swagger-ui-dist/swagger-ui-bundle.js \
@@ -11,7 +11,7 @@ FROM python:3.12-slim-bookworm AS contract
 COPY --from=ghcr.io/astral-sh/uv:0.11.28 /uv /bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev
+RUN --mount=type=cache,target=/root/.cache/uv UV_LINK_MODE=copy UV_HTTP_TIMEOUT=180 uv sync --locked --no-dev
 COPY .env.example ./
 COPY services/ services/
 COPY infra/openapi/public.py ./

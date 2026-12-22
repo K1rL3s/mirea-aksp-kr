@@ -18,14 +18,116 @@ dependencies = [
 ]
 
 [dependency-groups]
+tests = [
+    "coverage==7.17.3",
+    "pytest==9.2.0",
+    "pytest-socket==0.7.0",
+]
 dev = [
-    "coverage>=7.10,<8",
-    "pytest>=8,<10",
-    "ruff>=0.11,<1",
+    { include-group = "tests" },
+    "bandit==1.9.4",
+    "codespell==2.4.3",
+    "detect-secrets==1.5.0",
+    "import-linter==2.15",
+    "mypy==2.4.1",
+    "prek==0.5.9",
+    "ruff==0.17.5",
+    "slotscheck==0.21.0",
+    "typos==1.51.1",
 ]
 
+[tool.ruff]
+required-version = "==0.17.5"
+line-length = 88
+target-version = "py312"
+src = [".", "services/auth-gw", "services/rental", "services/fleet", "services/iot", "services/analytics"]
+extend-exclude = ["export", ".worktrees", "sdo"]
+
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "SIM"]
+select = ["ALL"]
+ignore = [
+    "COM812", "ANN401", "FBT", "A001", "A002", "A003", "A006", "CPY001", "EM", "FIX",
+    "FA", "ICN", "LOG014", "TD001", "TD002", "TD003", "TC001", "TC002",
+    "TC003", "TC006", "TC007", "PERF203", "DOC", "D", "PLR0904", "PLR0913",
+    "PLR0914", "PLR0916", "PLR0917", "PLR1702", "PLR6301", "RUF001", "RUF002",
+    "RUF003", "TRY003", "TRY300", "N818", "UP046", "DTZ007", "FAST003",
+]
+
+[tool.ruff.lint.isort]
+case-sensitive = true
+combine-as-imports = true
+
+[tool.ruff.lint.per-file-ignores]
+"services/*/tests/*.py" = ["INP001"]
+"**/tests/**/*.py" = ["S101", "PLR2004", "A005"]
+"**/migrations/*.py" = ["N999", "INP001", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["services", "tests", "infra"]
+mypy_path = ["services/auth-gw", "services/rental", "services/fleet", "services/iot", "services/analytics"]
+explicit_package_bases = true
+strict = true
+strict_bytes = true
+local_partial_types = true
+warn_unreachable = true
+enable_error_code = [
+    "truthy-bool", "truthy-iterable", "redundant-expr", "unused-awaitable",
+    "ignore-without-code", "possibly-undefined", "redundant-self", "mutable-override",
+    "unimported-reveal", "deprecated", "exhaustive-match",
+]
+
+[tool.slotscheck]
+strict-imports = true
 
 [tool.pytest.ini_options]
-pythonpath = [".", "services/auth-gw", "services/rental"]
+pythonpath = [".", "services/auth-gw", "services/rental", "services/fleet", "services/iot", "services/analytics"]
+testpaths = ["services", "tests"]
+filterwarnings = ["error"]
+addopts = "--strict-markers --strict-config --disable-socket --allow-unix-socket"
+
+[tool.importlinter]
+root_packages = ["services", "auth_gw", "fleet", "rental", "iot", "analytics"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Независимые микросервисы"
+type = "independence"
+modules = ["auth_gw", "fleet", "rental", "iot", "analytics"]
+
+[[tool.importlinter.contracts]]
+name = "Домен и сценарии не зависят от транспорта, хранилищ и сборки приложения"
+type = "forbidden"
+source_modules = ["auth_gw.access", "rental.domain", "rental.ports", "rental.workflow"]
+forbidden_modules = [
+    "auth_gw.main", "auth_gw.gateway", "auth_gw.store", "auth_gw.tokens",
+    "rental.main", "rental.adapters", "rental.store", "rental.schemas",
+    "fastapi", "starlette", "sqlalchemy", "psycopg", "redis", "httpx", "nats",
+]
+
+[[tool.importlinter.contracts]]
+name = "Зависимости внутри сервиса аренды"
+type = "layers"
+layers = ["rental.main", "rental.workflow", "rental.ports", "rental.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Рабочий код не импортирует тесты"
+type = "forbidden"
+source_modules = ["services", "auth_gw", "fleet", "rental", "iot", "analytics"]
+forbidden_modules = ["tests", "pytest"]
+
+[[tool.importlinter.contracts]]
+name = "Общие модули не зависят от реализации сервисов"
+type = "forbidden"
+source_modules = ["services.api_docs", "services.nats_connection", "services.telematics"]
+forbidden_modules = ["auth_gw", "fleet", "rental", "iot", "analytics"]
+
+[tool.codespell]
+ignore-words-list = "gost,garant,edn"
+
+[tool.typos.default.extend-words]
+gost = "gost"
+garant = "garant"
+EDN = "EDN"
+Packt = "Packt"

@@ -2,20 +2,26 @@ import asyncio
 import json
 import os
 import time
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx
 import nats
 import pytest
-from test_auth_gateway import driver as driver
-from test_auth_gateway import edge as edge
-from test_auth_gateway import error
-from test_auth_gateway import operator as operator
-from test_fleet import fleet_db as fleet_db
-from test_infrastructure import broker_connect
-from test_rental import (
+from nats.aio.client import Client
+from nats.aio.subscription import Subscription
+from nats.js.client import JetStreamContext
+from psycopg import Connection
+
+from iot import simulator
+from iot.store import RedisTelematics
+from services.telematics import Telemetry
+from tests.integration.test_auth_gateway import error
+from tests.integration.test_infrastructure import broker_connect, require_row
+from tests.integration.test_rental import (
     CAR,
     CENTER,
     backdate,
@@ -25,11 +31,6 @@ from test_rental import (
     post,
     verified_driver,
 )
-from test_rental import rental_db as rental_db
-
-from services.iot.iot import simulator
-from services.iot.iot.store import RedisTelematics
-from services.telematics import Telemetry
 
 RAW = "iot.v1.telemetry.raw"
 LATEST = "iot.v1.telemetry.latest"
@@ -38,20 +39,25 @@ CAR_WITHOUT_DEVICE = "00000000-0000-4000-8000-000000000204"
 
 
 def test_live_simulator_confirms_opening_and_closing_and_updates_map(
-    edge, driver, operator, fleet_db
-):
+    edge: httpx.Client,
+    driver: tuple[dict[str, Any], dict[str, str]],
+    operator: dict[str, str],
+    fleet_db: Connection[tuple[Any, ...]],
+) -> None:
     _, unverified = driver
     route = f"/operator/cars/{CAR}/telemetry"
     error(edge.get(route, headers=unverified), 403, "forbidden")
 
-    def latest():
+    def latest() -> dict[str, Any] | None:
         response = edge.get(route, headers=operator)
         if response.status_code != 404:
-            return response.raise_for_status().json()
+            data: dict[str, Any] = response.raise_for_status().json()
+            return data
         return None
 
     initial = asyncio.run(eventually(latest))
-    assert initial["doors_locked"] and not initial["ignition_on"]
+    assert initial["doors_locked"]
+    assert not initial["ignition_on"]
     assert car_is_visible(edge, unverified)
 
     client = verified_driver(edge, operator)
@@ -62,7 +68,7 @@ def test_live_simulator_confirms_opening_and_closing_and_updates_map(
     assert trip.status_code == 201, trip.text
     assert time.monotonic() - started < 3
 
-    def moved():
+    def moved() -> dict[str, Any] | None:
         telemetry = latest()
         if (
             telemetry
@@ -76,15 +82,20 @@ def test_live_simulator_confirms_opening_and_closing_and_updates_map(
     assert not captured["doors_locked"]
     assert captured["fuel_pct"] < initial["fuel_pct"]
     poll(
-        lambda: fleet_db.execute(
-            "SELECT position_observed_at >= %s FROM cars WHERE car_id = %s",
-            (captured["observed_at"], CAR),
-        ).fetchone()[0]
+        lambda: require_row(
+            fleet_db.execute(
+                "SELECT position_observed_at >= %s FROM cars WHERE car_id = %s",
+                (captured["observed_at"], CAR),
+            ).fetchone()
+        )[0],
     )
-    lat, lon = fleet_db.execute(
-        "SELECT ST_Y(position::geometry), ST_X(position::geometry) FROM cars WHERE car_id = %s",
-        (CAR,),
-    ).fetchone()
+    lat, lon = require_row(
+        fleet_db.execute(
+            "SELECT ST_Y(position::geometry), ST_X(position::geometry) FROM cars "
+            "WHERE car_id = %s",
+            (CAR,),
+        ).fetchone()
+    )
     assert {"lat": lat, "lon": lon} != CENTER
     assert not car_is_visible(edge, client)
 
@@ -92,14 +103,20 @@ def test_live_simulator_confirms_opening_and_closing_and_updates_map(
     assert finished.raise_for_status().json()["status"] == "finished"
     poll(lambda: car_is_visible(edge, client))
 
-    def stopped():
+    def stopped() -> bool | None:
         telemetry = latest()
-        return telemetry and telemetry["doors_locked"] and not telemetry["ignition_on"]
+        return bool(
+            telemetry and telemetry["doors_locked"] and not telemetry["ignition_on"]
+        )
 
     poll(stopped)
 
 
-def test_cancellation_and_expiry_release_fleet_availability(edge, operator, rental_db):
+def test_cancellation_and_expiry_release_fleet_availability(
+    edge: httpx.Client,
+    operator: dict[str, str],
+    rental_db: Connection[tuple[Any, ...]],
+) -> None:
     client = verified_driver(edge, operator)
     booking = make_booking(edge, client)
     poll(lambda: not car_is_visible(edge, client))
@@ -113,15 +130,16 @@ def test_cancellation_and_expiry_release_fleet_availability(edge, operator, rent
 
 
 def test_fleet_acks_only_committed_events_and_ignores_duplicate_and_older_versions(
-    fleet_db,
-    projection_car,
-):
+    fleet_db: Connection[tuple[Any, ...]],
+    projection_car: str,
+) -> None:
     car_id = projection_car
     fleet_db.execute(
-        "ALTER TABLE cars ADD CONSTRAINT reject_occupied CHECK (NOT occupied) NOT VALID"
+        "ALTER TABLE cars ADD CONSTRAINT reject_occupied CHECK (NOT occupied) NOT "
+        "VALID",
     )
 
-    async def exercise():
+    async def exercise() -> None:
         async with await broker_connect() as broker:
             js = broker.jetstream(timeout=2)
             current = occupancy(car_id, 3, occupied=True)
@@ -130,7 +148,8 @@ def test_fleet_acks_only_committed_events_and_ignores_duplicate_and_older_versio
                 assert info.config.durable_name == "fleet-v1"
                 assert info.config.ack_policy == "explicit"
                 publication = await js.publish(
-                    "rental.v1.booking.created", encode(current)
+                    "rental.v1.booking.created",
+                    encode(current),
                 )
                 await wait_for_redelivery(js, publication.seq)
                 assert projection(fleet_db, car_id) == (False, 0)
@@ -162,27 +181,34 @@ def test_fleet_acks_only_committed_events_and_ignores_duplicate_and_older_versio
 
 
 def test_telemetry_guards_timestamps_and_distinguishes_operator_and_rental(
-    edge, operator, fleet_db, projection_car
-):
+    edge: httpx.Client,
+    operator: dict[str, str],
+    fleet_db: Connection[tuple[Any, ...]],
+    projection_car: str,
+) -> None:
     car_id = projection_car
     route = f"/operator/cars/{car_id}/telemetry"
     internal = f"/internal/v1/cars/{car_id}/telemetry"
     rental_token = {"Authorization": f"Bearer {os.environ['RENTAL_IOT_TOKEN']}"}
     gateway_token = {"Authorization": f"Bearer {os.environ['AUTH_GW_IOT_TOKEN']}"}
 
-    async def exercise():
+    async def exercise() -> None:
         async with await broker_connect() as broker:
             latest = await broker.subscribe(LATEST)
             await broker.flush()
             old = sample(car_id, datetime.now(UTC) - timedelta(seconds=20))
             await broker.publish(RAW, encode(old))
             assert await next_telemetry(latest, car_id) == old
-            assert edge.get(route, headers=operator).raise_for_status().json() == old
-            with httpx.Client(base_url="http://iot:8000", timeout=2) as iot:
-                error(iot.get(internal, headers=gateway_token), 403, "forbidden")
-                error(iot.get(route, headers=rental_token), 403, "forbidden")
+            assert (
+                await asyncio.to_thread(edge.get, route, headers=operator)
+            ).raise_for_status().json() == old
+            async with httpx.AsyncClient(base_url="http://iot:8000", timeout=2) as iot:
                 error(
-                    iot.get(internal, headers=rental_token),
+                    (await iot.get(internal, headers=gateway_token)), 403, "forbidden"
+                )
+                error((await iot.get(route, headers=rental_token)), 403, "forbidden")
+                error(
+                    (await iot.get(internal, headers=rental_token)),
                     404,
                     "telemetry_unavailable",
                 )
@@ -192,9 +218,8 @@ def test_telemetry_guards_timestamps_and_distinguishes_operator_and_rental(
                 await broker.publish(RAW, encode(recent))
                 assert await next_telemetry(latest, car_id) == recent
                 assert (
-                    iot.get(internal, headers=rental_token).raise_for_status().json()
-                    == recent
-                )
+                    await iot.get(internal, headers=rental_token)
+                ).raise_for_status().json() == recent
 
                 repeated = sample(car_id, recent_at)
                 older = sample(car_id, recent_at - timedelta(microseconds=1))
@@ -202,16 +227,15 @@ def test_telemetry_guards_timestamps_and_distinguishes_operator_and_rental(
                 for rejected in (repeated, older, future):
                     await broker.publish(RAW, encode(rejected))
                 with pytest.raises(TimeoutError):
-                    await next_telemetry(latest, car_id, timeout=0.3)
+                    await next_telemetry(latest, car_id, wait_seconds=0.3)
                 assert (
-                    edge.get(route, headers=operator).raise_for_status().json()
-                    == recent
-                )
+                    await asyncio.to_thread(edge.get, route, headers=operator)
+                ).raise_for_status().json() == recent
                 await eventually(
                     lambda: (
                         projected_position(fleet_db, car_id)
                         == (*recent["position"].values(), recent_at)
-                    )
+                    ),
                 )
                 for ignored in (repeated, older, future):
                     await broker.publish(LATEST, encode(ignored))
@@ -221,13 +245,16 @@ def test_telemetry_guards_timestamps_and_distinguishes_operator_and_rental(
                     *recent["position"].values(),
                     recent_at,
                 )
-                metrics = iot.get("/metrics").raise_for_status().text
+                metrics = (await iot.get("/metrics")).raise_for_status().text
                 assert "iot_telemetry_accepted_total" in metrics
 
     asyncio.run(exercise())
 
 
-def test_no_device_returns_vehicle_timeout(edge, operator):
+def test_no_device_returns_vehicle_timeout(
+    edge: httpx.Client,
+    operator: dict[str, str],
+) -> None:
     client = verified_driver(edge, operator)
     booking = (
         post(edge, "/bookings", client, {"car_id": CAR_WITHOUT_DEVICE})
@@ -241,8 +268,8 @@ def test_no_device_returns_vehicle_timeout(edge, operator):
     cancel(edge, client, booking)
 
 
-def test_device_replays_commands_and_respects_both_deadlines():
-    async def exercise():
+def test_device_replays_commands_and_respects_both_deadlines() -> None:
+    async def exercise() -> None:
         async with await broker_connect() as broker:
             topic = f"iot.v1.device.{CAR}.commands"
             unlock = command(CAR, "unlock")
@@ -253,7 +280,10 @@ def test_device_replays_commands_and_respects_both_deadlines():
             assert await request_command(broker, COMMANDS, unlock) == original
             assert (
                 await request_command(
-                    broker, topic, unlock, datetime.now(UTC) - timedelta(seconds=1)
+                    broker,
+                    topic,
+                    unlock,
+                    datetime.now(UTC) - timedelta(seconds=1),
                 )
                 == original
             )
@@ -273,10 +303,12 @@ def test_device_replays_commands_and_respects_both_deadlines():
                     topic,
                     wait_over,
                     datetime.now(UTC) - timedelta(seconds=1),
-                    timeout=0.2,
+                    wait_seconds=0.2,
                 )
             expired = command(
-                CAR, "unlock", valid_until=datetime.now(UTC) - timedelta(seconds=1)
+                CAR,
+                "unlock",
+                valid_until=datetime.now(UTC) - timedelta(seconds=1),
             )
             rejection = await request_command(broker, COMMANDS, expired)
             assert rejection["reason"] == "expired"
@@ -289,7 +321,7 @@ def test_device_replays_commands_and_respects_both_deadlines():
                     "X-User-ID": str(uuid4()),
                 }
 
-                def locked_after_retries():
+                def locked_after_retries() -> bool:
                     latest = iot.get(f"/operator/cars/{CAR}/telemetry", headers=headers)
                     payload = latest.raise_for_status().json()
                     return (
@@ -308,8 +340,8 @@ def test_device_replays_commands_and_respects_both_deadlines():
     asyncio.run(exercise())
 
 
-def test_iot_discards_mismatched_confirmation_and_bounds_device_wait():
-    async def exercise():
+def test_iot_discards_mismatched_confirmation_and_bounds_device_wait() -> None:
+    async def exercise() -> None:
         async with await broker_connect() as broker:
             car_id = str(uuid4())
             subscription = await broker.subscribe(f"iot.v1.device.{car_id}.commands")
@@ -317,18 +349,19 @@ def test_iot_discards_mismatched_confirmation_and_bounds_device_wait():
             body = command(car_id, "unlock")
             deadline = datetime.now(UTC) + timedelta(seconds=6)
             request = asyncio.create_task(
-                request_command(broker, COMMANDS, body, deadline, timeout=0.5)
+                request_command(broker, COMMANDS, body, deadline, wait_seconds=0.5),
             )
             message = await subscription.next_msg(timeout=1)
+            assert message.headers is not None
             assert message.headers["X-Command-Deadline"] == stamp(deadline)
             await message.respond(
-                encode(confirmation(body) | {"request_id": str(uuid4())})
+                encode(confirmation(body) | {"request_id": str(uuid4())}),
             )
             with pytest.raises(nats.errors.TimeoutError):
                 await request
 
             request = asyncio.create_task(
-                request_command(broker, COMMANDS, body, deadline, timeout=3.5)
+                request_command(broker, COMMANDS, body, deadline, wait_seconds=3.5),
             )
             message = await subscription.next_msg(timeout=1)
             await asyncio.sleep(2.7)
@@ -338,7 +371,9 @@ def test_iot_discards_mismatched_confirmation_and_bounds_device_wait():
 
             short_deadline = datetime.now(UTC) + timedelta(seconds=0.2)
             request = asyncio.create_task(
-                request_command(broker, COMMANDS, body, short_deadline, timeout=0.5)
+                request_command(
+                    broker, COMMANDS, body, short_deadline, wait_seconds=0.5
+                ),
             )
             message = await subscription.next_msg(timeout=1)
             await asyncio.sleep(0.3)
@@ -353,25 +388,33 @@ def test_iot_discards_mismatched_confirmation_and_bounds_device_wait():
             assert await retry == success
             await subscription.unsubscribe()
             await broker.flush()
-            assert await request_command(broker, COMMANDS, body, timeout=0.5) == success
+            assert (
+                await request_command(broker, COMMANDS, body, wait_seconds=0.5)
+                == success
+            )
 
     asyncio.run(exercise())
 
 
-def car_is_visible(edge, client):
+def car_is_visible(edge: httpx.Client, client: dict[str, str]) -> bool:
     response = edge.get(
-        "/cars/nearby?lat=55.7558&lon=37.6173&radius_m=2000", headers=client
+        "/cars/nearby?lat=55.7558&lon=37.6173&radius_m=2000",
+        headers=client,
     )
     return CAR in {car["car_id"] for car in response.raise_for_status().json()["items"]}
 
 
-def projection(db, car_id):
+def projection(db: Connection[tuple[Any, ...]], car_id: str) -> tuple[Any, ...] | None:
     return db.execute(
-        "SELECT occupied, rental_version FROM cars WHERE car_id = %s", (car_id,)
+        "SELECT occupied, rental_version FROM cars WHERE car_id = %s",
+        (car_id,),
     ).fetchone()
 
 
-def projected_position(db, car_id):
+def projected_position(
+    db: Connection[tuple[Any, ...]],
+    car_id: str,
+) -> tuple[Any, ...] | None:
     return db.execute(
         """
         SELECT ST_Y(position::geometry), ST_X(position::geometry), position_observed_at
@@ -381,13 +424,17 @@ def projected_position(db, car_id):
     ).fetchone()
 
 
-def event_processed(db, event):
-    return db.execute(
-        "SELECT 1 FROM processed_events WHERE event_id = %s", (event["event_id"],)
-    ).fetchone()
+def event_processed(db: Connection[tuple[Any, ...]], event: dict[str, Any]) -> bool:
+    return (
+        db.execute(
+            "SELECT 1 FROM processed_events WHERE event_id = %s",
+            (event["event_id"],),
+        ).fetchone()
+        is not None
+    )
 
 
-async def wait_for_redelivery(js, sequence):
+async def wait_for_redelivery(js: JetStreamContext, sequence: int) -> None:
     async with asyncio.timeout(8):
         while True:
             info = await js.consumer_info("RENTAL_EVENTS", "fleet-v1")
@@ -396,7 +443,7 @@ async def wait_for_redelivery(js, sequence):
             await asyncio.sleep(0.1)
 
 
-def occupancy(car_id, version, occupied):
+def occupancy(car_id: str, version: int, occupied: bool) -> dict[str, Any]:
     return {
         "event_id": str(uuid4()),
         "request_id": str(uuid4()),
@@ -410,7 +457,11 @@ def occupancy(car_id, version, occupied):
     }
 
 
-def sample(car_id, observed_at, position=None):
+def sample(
+    car_id: str,
+    observed_at: datetime,
+    position: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     return {
         "car_id": car_id,
         "observed_at": stamp(observed_at),
@@ -421,7 +472,12 @@ def sample(car_id, observed_at, position=None):
     }
 
 
-def command(car_id, action, *, valid_until=None):
+def command(
+    car_id: str,
+    action: str,
+    *,
+    valid_until: datetime | None = None,
+) -> dict[str, Any]:
     return {
         "command_id": str(uuid4()),
         "request_id": str(uuid4()),
@@ -431,7 +487,7 @@ def command(car_id, action, *, valid_until=None):
     }
 
 
-def confirmation(body):
+def confirmation(body: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in body.items() if key != "valid_until"} | {
         "result": "ok",
         "reason": None,
@@ -439,29 +495,37 @@ def confirmation(body):
     }
 
 
-async def request_command(broker, subject, body, deadline=None, *, timeout=3):
+async def request_command(
+    broker: Client,
+    subject: str,
+    body: dict[str, Any],
+    deadline: datetime | None = None,
+    *,
+    wait_seconds: float = 3,
+) -> dict[str, Any]:
     response = await broker.request(
         subject,
         encode(body),
         headers={
             "X-Command-Deadline": stamp(
-                deadline or datetime.now(UTC) + timedelta(seconds=3)
-            )
+                deadline or datetime.now(UTC) + timedelta(seconds=3),
+            ),
         },
-        timeout=timeout,
+        timeout=wait_seconds,
     )
-    return json.loads(response.data)
+    result: dict[str, Any] = json.loads(response.data)
+    return result
 
 
-def stamp(value):
+def stamp(value: datetime) -> str:
     return value.isoformat().replace("+00:00", "Z")
 
 
-def encode(payload):
+def encode(payload: object) -> bytes:
     return json.dumps(payload).encode()
 
 
-async def eventually(condition):
+async def eventually[T](condition: Callable[[], T | None]) -> T:
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline:
         if result := condition():
@@ -470,16 +534,20 @@ async def eventually(condition):
     raise AssertionError("Timed out waiting for the projected state")
 
 
-async def next_telemetry(subscription, car_id, timeout=2):
-    async with asyncio.timeout(timeout):
+async def next_telemetry(
+    subscription: Subscription,
+    car_id: str,
+    wait_seconds: float = 2,
+) -> dict[str, Any]:
+    async with asyncio.timeout(wait_seconds):
         while True:
-            telemetry = json.loads((await subscription.next_msg()).data)
+            telemetry: dict[str, Any] = json.loads((await subscription.next_msg()).data)
             if telemetry["car_id"] == car_id:
                 return telemetry
 
 
 @pytest.fixture
-def projection_car(fleet_db):
+def projection_car(fleet_db: Connection[tuple[Any, ...]]) -> Iterator[str]:
     car_id = str(uuid4())
     fleet_db.execute(
         """
@@ -494,20 +562,22 @@ def projection_car(fleet_db):
         fleet_db.execute("DELETE FROM cars WHERE car_id = %s", (car_id,))
 
 
-def test_restarted_simulator_keeps_position_and_fuel(monkeypatch):
+def test_restarted_simulator_keeps_position_and_fuel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     car_id = uuid4()
     monkeypatch.setattr(simulator, "CAR_ID", car_id)
     position = {"lat": 55.7564, "lon": 37.6191}
     previous = sample(str(car_id), datetime.now(UTC) - timedelta(seconds=7), position)
     previous["fuel_pct"] = 67.5
 
-    async def exercise():
+    async def exercise() -> None:
         store = RedisTelematics()
         try:
             telemetry = Telemetry.model_validate_json(encode(previous))
             assert await store.accept(telemetry, encode(previous))
 
-            broker = AsyncMock(spec=nats.aio.client.Client)
+            broker = AsyncMock(spec=Client)
             broker.publish.side_effect = asyncio.CancelledError
             with pytest.raises(asyncio.CancelledError):
                 await simulator.Simulator(broker, store).run()
@@ -517,7 +587,8 @@ def test_restarted_simulator_keeps_position_and_fuel(monkeypatch):
             latest = json.loads(payload)
             assert latest["position"] == position
             assert latest["fuel_pct"] == previous["fuel_pct"]
-            assert latest["doors_locked"] and not latest["ignition_on"]
+            assert latest["doors_locked"]
+            assert not latest["ignition_on"]
         finally:
             await store.redis.aclose()
 
