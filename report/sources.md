@@ -1,6 +1,6 @@
 # Список использованных источников
 
-В тексте ссылки записаны как `[@ключ]`. В записке номера назначаются по порядку первого упоминания.
+Ссылке `[@ключ]` соответствует запись в столбце «Ключ». Номер источника зависит от порядка первого упоминания в записке.
 
 | № | Ключ | Запись по ГОСТ Р 7.0.100-2018 |
 | --- | --- | --- |
@@ -25,7 +25,9 @@
 | 19 | evans2020 | Эванс, Э. Предметно-ориентированное проектирование: структуризация сложных программных систем / Э. Эванс ; пер. с англ. - Москва ; Санкт-Петербург : Диалектика, 2020. - 443 с. - ISBN 978-5-6040724-9-3. - Текст : непосредственный. |
 | 20 | fowler2020 | Шаблоны корпоративных приложений / М. Фаулер, Д. Райс, М. Фоммел [и др.] ; пер. с англ. - Москва ; Санкт-Петербург : Диалектика, 2020. - 543 с. - (The Addison-Wesley Signature Series). - ISBN 978-5-6041394-0-0. - Текст : непосредственный. |
 | 21 | smith2009 | Smith, J. WPF Apps With the Model-View-ViewModel Design Pattern / J. Smith. - Текст : электронный // MSDN Magazine. - 2009. - Vol. 24, no. 2 (February). - URL: https://learn.microsoft.com/en-us/archive/msdn-magazine/2009/february/patterns-wpf-apps-with-the-model-view-viewmodel-design-pattern (дата обращения: 07.12.2026). |
-| 22 | bazhenov2025 | Оптимизация взаимодействия микросервисов с использованием асинхронных вызовов и брокеров сообщений (Kafka, RabbitMQ) / А. Э. Баженов, А. В. Райков, М. В. Нехаев, Н. В. Ореховский. - Текст : электронный // Программные системы и вычислительные методы. - 2025. - № 4. - С. 77--93. - DOI 10.7256/2454-0714.2025.4.77228. - URL: https://nbpublish.com/library_read_article.php?id=77228 (дата обращения: 07.12.2026). |
-| 23 | nichol2025 | Nichol, F. NATS at System Initiative / F. Nichol. - Текст : электронный // Synadia : [сайт]. - 2025. - 8 January. - URL: https://www.synadia.com/blog/system-init-nats-synadia (дата обращения: 07.12.2026). |
-| 24 | rfc7946 | The GeoJSON Format : RFC 7946 / H. Butler, M. Daly, A. Doyle [et al.]. - Internet Engineering Task Force, 2016. - August. - 28 p. - DOI 10.17487/RFC7946. - Текст : электронный. - URL: https://www.rfc-editor.org/rfc/rfc7946 (дата обращения: 07.12.2026). |
-| 25 | shibata2024 | Shibata, K. Cloud Native Observability: Practical Challenges and Solutions for Modern Architectures / K. Shibata, R. Skillington, M. Mao. - Sebastopol : O’Reilly Media, 2024. - ISBN 978-1-098-15892-7. - Текст : электронный. - URL: https://chronosphere.io/wp-content/uploads/2024/02/Cloud-Native-Observability-OReilly-Final.pdf (дата обращения: 07.12.2026). |
+| 22 | lub2024 | Любанович, Б. FastAPI: веб-разработка на Python / Б. Любанович ; пер. с англ. - Санкт-Петербург : Питер, 2024. - 288 с. - (Бестселлеры O'Reilly). - ISBN 978-601-08-3847-5. - Текст : непосредственный. |
+| 23 | postgis2021 | Hsu, L. S. PostGIS in Action / L. S. Hsu, R. O. Obe. - 3rd ed. - Shelter Island : Manning, 2021. - 704 p. - ISBN 978-1-61729-669-7. - Текст : непосредственный. |
+| 24 | bazhenov2025 | Оптимизация взаимодействия микросервисов с использованием асинхронных вызовов и брокеров сообщений (Kafka, RabbitMQ) / А. Э. Баженов, А. В. Райков, М. В. Нехаев, Н. В. Ореховский. - Текст : электронный // Программные системы и вычислительные методы. - 2025. - № 4. - С. 77--93. - DOI 10.7256/2454-0714.2025.4.77228. - URL: https://nbpublish.com/library_read_article.php?id=77228 (дата обращения: 07.12.2026). |
+| 25 | nichol2025 | Nichol, F. NATS at System Initiative / F. Nichol. - Текст : электронный // Synadia : [сайт]. - 2025. - 8 January. - URL: https://www.synadia.com/blog/system-init-nats-synadia (дата обращения: 07.12.2026). |
+| 26 | rfc7946 | The GeoJSON Format : RFC 7946 / H. Butler, M. Daly, A. Doyle [et al.]. - Internet Engineering Task Force, 2016. - August. - 28 p. - DOI 10.17487/RFC7946. - Текст : электронный. - URL: https://www.rfc-editor.org/rfc/rfc7946 (дата обращения: 07.12.2026). |
+| 27 | shibata2024 | Shibata, K. Cloud Native Observability: Practical Challenges and Solutions for Modern Architectures / K. Shibata, R. Skillington, M. Mao. - Sebastopol : O’Reilly Media, 2024. - ISBN 978-1-098-15892-7. - Текст : электронный. - URL: https://chronosphere.io/wp-content/uploads/2024/02/Cloud-Native-Observability-OReilly-Final.pdf (дата обращения: 07.12.2026). |

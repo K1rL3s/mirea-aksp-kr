@@ -38,10 +38,10 @@
         <mxCell id="delivery" value="alt [Первое успешное уведомление]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;">
           <mxGeometry as="geometry" x="0" y="207" width="900" height="309" />
         </mxCell>
-        <mxCell id="repeat" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;">
+        <mxCell id="repeat" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;shape=line;direction=east;">
           <mxGeometry as="geometry" x="0" y="402" width="900" height="1" />
         </mxCell>
-        <mxCell id="repeat-label" value="[Повтор: тот же идентификатор события и те же данные]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;">
+        <mxCell id="repeat-label" value="[Повтор: тот же идентификатор события и те же данные]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" x="4" y="403" width="892" height="28" />
         </mxCell>
         <mxCell id="operator-91-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">

@@ -35,22 +35,22 @@
         <mxCell id="iot-life" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#ffffff;spacing=4;shape=line;direction=south;dashed=1;dashPattern=4 4;strokeColor=#80a0b0;">
           <mxGeometry as="geometry" x="750" y="51" width="1" height="717" />
         </mxCell>
-        <mxCell id="place" value="alt [Вне зоны]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;">
+        <mxCell id="place" value="alt [Вне зоны]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" x="0" y="273" width="840" height="474" />
         </mxCell>
-        <mxCell id="allowed" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;">
+        <mxCell id="allowed" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;shape=line;direction=east;">
           <mxGeometry as="geometry" x="0" y="375" width="840" height="1" />
         </mxCell>
-        <mxCell id="allowed-label" value="[В зоне, включая границу]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;">
+        <mxCell id="allowed-label" value="[В зоне, включая границу]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" x="4" y="376" width="832" height="28" />
         </mxCell>
-        <mxCell id="lock" value="alt [Успешное закрытие]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;">
+        <mxCell id="lock" value="alt [Успешное закрытие]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;fontStyle=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" x="12" y="447" width="816" height="288" />
         </mxCell>
-        <mxCell id="lock-else" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;">
+        <mxCell id="lock-else" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;dashed=1;dashPattern=5 3;shape=line;direction=east;">
           <mxGeometry as="geometry" x="12" y="634" width="816" height="1" />
         </mxCell>
-        <mxCell id="lock-else-label" value="[Тайм-аут / отказ]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;">
+        <mxCell id="lock-else-label" value="[Тайм-аут / отказ]" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=none;spacing=4;strokeColor=none;align=left;spacingLeft=8;fontStyle=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" x="16" y="635" width="808" height="28" />
         </mxCell>
         <mxCell id="client-86-out" value="" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#dcecf6;spacing=4;opacity=0;">

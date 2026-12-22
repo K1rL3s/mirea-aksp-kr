@@ -8,7 +8,7 @@
         <mxCell id="event" value="Push или pull request" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;rounded=1;arcSize=35;">
           <mxGeometry as="geometry" x="109" y="0" width="353" height="50" />
         </mxCell>
-        <mxCell id="checks" value="&lt;b&gt;checks&lt;/b&gt;&lt;br&gt;Ruff · pytest · покрытие от 80 %" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;">
+        <mxCell id="checks" value="&lt;b&gt;checks&lt;/b&gt;&lt;br&gt;Ruff, pytest, покрытие от 80 %" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;">
           <mxGeometry as="geometry" x="109" y="70" width="353" height="56" />
         </mxCell>
         <mxCell id="result" value="Проверки&lt;br&gt;пройдены?" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;fillColor=#e8f3fa;rhombus;spacing=0;">
@@ -44,13 +44,13 @@
         <mxCell id="checks-result" value="" edge="1" parent="1" source="checks" target="result" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="result-failure" value="нет" edge="1" parent="1" source="result" target="failure" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+        <mxCell id="result-failure" value="нет" edge="1" parent="1" source="result" target="failure" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="result-branch" value="да" edge="1" parent="1" source="result" target="branch" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;">
+        <mxCell id="result-branch" value="да" edge="1" parent="1" source="result" target="branch" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="branch-verified" value="нет" edge="1" parent="1" source="branch" target="verified" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.56;">
+        <mxCell id="branch-verified" value="нет" edge="1" parent="1" source="branch" target="verified" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=#365669;strokeWidth=1.5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=#ffffff;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
         <mxCell id="main-branch" value="да" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontColor=#233b4a;strokeColor=none;fillColor=none;">
