@@ -72,17 +72,23 @@ export interface Items<T> {
 }
 
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly requestId?: string,
-    readonly code?: string,
-  ) {
+  readonly status: number
+  readonly requestId: string | undefined
+  readonly code: string | undefined
+
+  constructor(message: string, status: number, requestId?: string, code?: string) {
     super(message)
+    this.status = status
+    this.requestId = requestId
+    this.code = code
   }
 }
 
-export async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<{ data: T; serverTime: number }> {
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string,
+): Promise<{ data: T; serverTime: number }> {
   const headers = new Headers(options.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (options.body) headers.set('Content-Type', 'application/json')
@@ -99,11 +105,11 @@ export async function request<T>(path: string, options: RequestInit = {}, token?
       data.error?.code,
     )
   }
-  const data = JSON.parse(await response.text(), (key, value, context?: { source: string }) => (
+  const data = JSON.parse(await response.text(), (key, value, context?: { source: string }) =>
     (key.endsWith('_kopecks') || key.endsWith('_kopecks_per_min')) && typeof value === 'number'
       ? context!.source
-      : value
-  )) as T
+      : value,
+  ) as T
   return { data, serverTime: Date.parse(response.headers.get('Date') ?? '') }
 }
 
@@ -112,32 +118,54 @@ export const sessionKey = 'carsharing.session'
 export function readSession(): Session | null {
   try {
     const session = JSON.parse(sessionStorage.getItem(sessionKey) ?? 'null') as Session | null
-    return session && typeof session.token === 'string' && Number.isFinite(session.expiresAt)
-      && typeof session.user?.user_id === 'string' && typeof session.user.email === 'string'
-      && (session.user.role === 'client' || session.user.role === 'operator') ? session : null
+    return session &&
+      typeof session.token === 'string' &&
+      Number.isFinite(session.expiresAt) &&
+      typeof session.user?.user_id === 'string' &&
+      typeof session.user.email === 'string' &&
+      (session.user.role === 'client' || session.user.role === 'operator')
+      ? session
+      : null
   } catch {
     return null
   }
 }
 
-export async function command<T>(session: Session, path: string, data: object = {}): Promise<{ data: T; serverTime: number }> {
+export async function command<T>(
+  session: Session,
+  path: string,
+  data: object = {},
+): Promise<{ data: T; serverTime: number }> {
   const body = JSON.stringify(data)
   const storageKey = commandKey(session, path, body)
-  const key = localStorage.getItem(storageKey) ?? sessionStorage.getItem(storageKey) ?? crypto.randomUUID()
+  const key =
+    localStorage.getItem(storageKey) ?? sessionStorage.getItem(storageKey) ?? crypto.randomUUID()
   localStorage.setItem(storageKey, key)
   sessionStorage.removeItem(storageKey)
   const clearKey = () => {
     if (localStorage.getItem(storageKey) === key) localStorage.removeItem(storageKey)
   }
   try {
-    const result = await request<T>(path, {
-      method: 'POST', body, headers: { 'Idempotency-Key': key },
-    }, session.token)
+    const result = await request<T>(
+      path,
+      {
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': key },
+      },
+      session.token,
+    )
     clearKey()
     return result
   } catch (error) {
-    if (error instanceof ApiError && error.status >= 400 && error.status < 500
-      && error.status !== 401 && error.status !== 429) clearKey()
+    if (
+      error instanceof ApiError &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 401 &&
+      error.status !== 429
+    )
+      clearKey()
     throw error
   }
 }

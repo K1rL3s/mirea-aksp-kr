@@ -1,9 +1,22 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
-import { GPUInitializationError, Map, setWorkerUrl, type GeoJSONSource, type MapSourceDataEvent, type StyleSpecification } from 'maplibre-gl'
+import {
+  GPUInitializationError,
+  Map,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type MapSourceDataEvent,
+  type StyleSpecification,
+} from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import type { Car, Point, Zone } from './api'
-import { basemaps, greyPaint, loadMapSettings, resolveBasemap, type MapSettings } from './map-settings'
+import {
+  basemaps,
+  greyPaint,
+  loadMapSettings,
+  resolveBasemap,
+  type MapSettings,
+} from './map-settings'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 setWorkerUrl(workerUrl)
@@ -12,19 +25,27 @@ const settingsKey = 'carsharing.map.settings'
 const blank: StyleSpecification = {
   version: 8,
   sources: {},
-  layers: [{ id: 'neutral-background', type: 'background', paint: { 'background-color': '#e7ecef' } }],
+  layers: [
+    { id: 'neutral-background', type: 'background', paint: { 'background-color': '#e7ecef' } },
+  ],
 }
 const overlays: StyleSpecification['layers'] = [
   {
-    id: 'finish-area', type: 'fill', source: 'rental-zones',
+    id: 'finish-area',
+    type: 'fill',
+    source: 'rental-zones',
     paint: { 'fill-color': '#247988', 'fill-opacity': 0.16 },
   },
   {
-    id: 'finish-boundary', type: 'line', source: 'rental-zones',
+    id: 'finish-boundary',
+    type: 'line',
+    source: 'rental-zones',
     paint: { 'line-color': '#217284', 'line-width': 2, 'line-dasharray': [3, 2] },
   },
   {
-    id: 'vehicle-pins', type: 'circle', source: 'rental-cars',
+    id: 'vehicle-pins',
+    type: 'circle',
+    source: 'rental-cars',
     layout: { 'circle-sort-key': ['case', ['get', 'selected'], 1, 0] },
     paint: {
       'circle-radius': ['case', ['get', 'selected'], 15, 12],
@@ -39,14 +60,23 @@ interface Props {
   cars: Car[]
   zones: Zone[]
   around: Point
-  selected?: string
+  selected: string | undefined
   select?: (id: string) => void
-  search?: (origin: Point) => void
+  search: ((origin: Point) => void) | undefined
   busy?: boolean
   rentalPanel: RefObject<HTMLElement | null>
 }
 
-export default function RentalMap({ cars, zones, around, selected, select, search, busy, rentalPanel }: Props) {
+export default function RentalMap({
+  cars,
+  zones,
+  around,
+  selected,
+  select,
+  search,
+  busy,
+  rentalPanel,
+}: Props) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<Map | null>(null)
   const initialCenter = useRef(around)
@@ -54,7 +84,11 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
   const [missingBase, setMissingBase] = useState(false)
   const [retry, setRetry] = useState(0)
   const [settings, setSettings] = useState<MapSettings>(() => {
-    try { return loadMapSettings(localStorage.getItem(settingsKey)) } catch { return loadMapSettings(null) }
+    try {
+      return loadMapSettings(localStorage.getItem(settingsKey))
+    } catch {
+      return loadMapSettings(null)
+    }
   })
   const [dark, setDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const basemap = resolveBasemap(settings.basemap, dark)
@@ -74,15 +108,23 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
     let view: Map
     try {
       view = new Map({
-        container: element, style: withOverlays(blank), center: [lon, lat], zoom,
-        minZoom: 3, maxZoom: 19, dragRotate: false, pitchWithRotate: false,
-        touchPitch: false, scrollZoom: false, attributionControl: { compact: true },
+        container: element,
+        style: withOverlays(blank),
+        center: [lon, lat],
+        zoom,
+        minZoom: 3,
+        maxZoom: 19,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        scrollZoom: false,
+        attributionControl: { compact: true },
       })
     } catch (error) {
       if (!(error instanceof GPUInitializationError)) throw error
       element.replaceChildren()
-      setUnavailable(true)
-      return
+      const frame = requestAnimationFrame(() => setUnavailable(true))
+      return () => cancelAnimationFrame(frame)
     }
 
     instance.current = view
@@ -92,7 +134,9 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
       const bottomSheet = bounds && bounds.width > element.clientWidth * 0.7
       view.setPadding({
         top: bottomSheet ? Math.min(184, height * 0.27) : 0,
-        bottom: bottomSheet ? Math.min(height * 0.6, element.getBoundingClientRect().bottom - bounds.top) : 0,
+        bottom: bottomSheet
+          ? Math.min(height * 0.6, element.getBoundingClientRect().bottom - bounds.top)
+          : 0,
         left: 0,
         right: 0,
       })
@@ -101,7 +145,9 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
     if (rentalPanel.current) panelObserver.observe(rentalPanel.current)
     view.on('resize', updatePadding)
     updatePadding()
-    view.getCanvas().setAttribute('aria-label', 'Карта. Для перемещения используйте клавиши со стрелками.')
+    view
+      .getCanvas()
+      .setAttribute('aria-label', 'Карта. Для перемещения используйте клавиши со стрелками.')
     view.on('style.load', restoreView)
     view.on('webglcontextlost', () => setUnavailable(true))
     view.on('error', (event) => {
@@ -112,8 +158,12 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
       const id = event.features?.[0]?.properties.id
       if (typeof id === 'string') choose(id)
     })
-    view.on('mouseenter', 'vehicle-pins', () => { view.getCanvas().style.cursor = 'pointer' })
-    view.on('mouseleave', 'vehicle-pins', () => { view.getCanvas().style.cursor = '' })
+    view.on('mouseenter', 'vehicle-pins', () => {
+      view.getCanvas().style.cursor = 'pointer'
+    })
+    view.on('mouseleave', 'vehicle-pins', () => {
+      view.getCanvas().style.cursor = ''
+    })
 
     return () => {
       panelObserver.disconnect()
@@ -130,7 +180,11 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem(settingsKey, JSON.stringify(settings)) } catch { return }
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(settings))
+    } catch {
+      return
+    }
   }, [settings])
 
   useEffect(() => {
@@ -147,31 +201,40 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
       else fallback()
     }, 5000)
     const loaded = (event: MapSourceDataEvent) => {
-      if (applied && event.coord && event.tile
-        && (event.source.type === 'vector' || event.source.type === 'raster')) {
+      if (
+        applied &&
+        event.coord &&
+        event.tile &&
+        (event.source.type === 'vector' || event.source.type === 'raster')
+      ) {
         window.clearTimeout(deadline)
         setMissingBase(false)
       }
     }
     view.on('sourcedata', loaded)
     const style = basemap.vector
-      ? fetch(`https://tiles.openfreemap.org/styles/${basemap.style}`, { signal: abort.signal }).then((response) => {
-        if (!response.ok) throw new Error(response.statusText)
-        return response.json() as Promise<StyleSpecification>
-      })
+      ? fetch(`https://tiles.openfreemap.org/styles/${basemap.style}`, {
+          signal: abort.signal,
+        }).then((response) => {
+          if (!response.ok) throw new Error(response.statusText)
+          return response.json() as Promise<StyleSpecification>
+        })
       : Promise.resolve(rasterStyle())
-    void style.then((base) => {
-      if (abort.signal.aborted) return
-      const next = withOverlays(basemap.id === 'grey' ? recolor(base) : base, darkBasemap)
-      if (validateStyleMin(next).some(({ severity }) => severity !== 'warning')) throw new Error('Invalid basemap style')
-      view.setStyle(next, { diff: false, validate: false })
-      applied = true
-    }).catch(() => {
-      if (!abort.signal.aborted) {
-        window.clearTimeout(deadline)
-        fallback()
-      }
-    })
+    void style
+      .then((base) => {
+        if (abort.signal.aborted) return
+        const next = withOverlays(basemap.id === 'grey' ? recolor(base) : base, darkBasemap)
+        if (validateStyleMin(next).some(({ severity }) => severity !== 'warning'))
+          throw new Error('Invalid basemap style')
+        view.setStyle(next, { diff: false, validate: false })
+        applied = true
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) {
+          window.clearTimeout(deadline)
+          fallback()
+        }
+      })
     return () => {
       window.clearTimeout(deadline)
       abort.abort()
@@ -198,49 +261,107 @@ export default function RentalMap({ cars, zones, around, selected, select, searc
         {unavailable ? (
           <div className="map-fallback" role="status">
             <strong>Карта недоступна в этом браузере</strong>
-            <p>{search ? 'Выберите машину в списке.' : 'Управление арендой доступно в панели поездки.'}</p>
+            <p>
+              {search
+                ? 'Выберите машину в списке.'
+                : 'Управление арендой доступно в панели поездки.'}
+            </p>
           </div>
-        ) : <>
-          {search && <button className="map-search secondary" type="button" disabled={busy} onClick={() => {
-            const point = instance.current?.getCenter().wrap()
-            if (point) search({ lat: point.lat, lon: point.lng })
-          }}>Искать в этой области</button>}
-          <div className="map-zoom" role="group" aria-label="Масштаб карты">
-            <button type="button" aria-label="Приблизить" onClick={() => instance.current?.zoomIn({ duration: 0 })}>+</button>
-            <button type="button" aria-label="Отдалить" onClick={() => instance.current?.zoomOut({ duration: 0 })}>-</button>
-          </div>
-          <details className="map-settings" onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.currentTarget.open = false
-              event.currentTarget.querySelector('summary')?.focus()
-            }
-          }}>
-            <summary aria-label="Настройки карты" title="Настройки карты">Слои</summary>
-            <div className="map-settings-menu">
-              <label>Подложка
-                <select value={settings.basemap} onChange={(event) => setSettings({ ...settings, basemap: event.target.value as MapSettings['basemap'] })}>
-                  <option value="auto">Как тема устройства</option>
-                  {basemaps.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select>
-              </label>
-              <label className="map-settings-check"><input type="checkbox" checked={settings.threeD && basemap.vector} disabled={!basemap.vector}
-                onChange={(event) => setSettings({ ...settings, threeD: event.target.checked })} />Объёмные здания</label>
-              {!basemap.vector && <p>Только на векторных подложках</p>}
+        ) : (
+          <>
+            {search && (
+              <button
+                className="map-search secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const point = instance.current?.getCenter().wrap()
+                  if (point) search({ lat: point.lat, lon: point.lng })
+                }}
+              >
+                Искать в этой области
+              </button>
+            )}
+            <div className="map-zoom" role="group" aria-label="Масштаб карты">
+              <button
+                type="button"
+                aria-label="Приблизить"
+                onClick={() => instance.current?.zoomIn({ duration: 0 })}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                aria-label="Отдалить"
+                onClick={() => instance.current?.zoomOut({ duration: 0 })}
+              >
+                -
+              </button>
             </div>
-          </details>
-        </>}
+            <details
+              className="map-settings"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.currentTarget.open = false
+                  event.currentTarget.querySelector('summary')?.focus()
+                }
+              }}
+            >
+              <summary aria-label="Настройки карты" title="Настройки карты">
+                Слои
+              </summary>
+              <div className="map-settings-menu">
+                <label>
+                  Подложка
+                  <select
+                    value={settings.basemap}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        basemap: event.target.value as MapSettings['basemap'],
+                      })
+                    }
+                  >
+                    <option value="auto">Как тема устройства</option>
+                    {basemaps.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="map-settings-check">
+                  <input
+                    type="checkbox"
+                    checked={settings.threeD && basemap.vector}
+                    disabled={!basemap.vector}
+                    onChange={(event) => setSettings({ ...settings, threeD: event.target.checked })}
+                  />
+                  Объёмные здания
+                </label>
+                {!basemap.vector && <p>Только на векторных подложках</p>}
+              </div>
+            </details>
+          </>
+        )}
       </div>
       {!unavailable && (missingBase || zones.length > 0) && (
         <div className="map-status">
-          {missingBase && <div className="map-message">
-            <span role="status">Подложка карты недоступна</span>
-            <button type="button" onClick={() => setRetry((value) => value + 1)}>Повторить</button>
-          </div>}
-          {zones.length > 0 && <div className="map-legend">
-            <span className="legend-area" aria-hidden="true" />
-            <span>Зоны завершения</span>
-            <strong>{zones.map((zone) => zone.name).join(', ')}</strong>
-          </div>}
+          {missingBase && (
+            <div className="map-message">
+              <span role="status">Подложка карты недоступна</span>
+              <button type="button" onClick={() => setRetry((value) => value + 1)}>
+                Повторить
+              </button>
+            </div>
+          )}
+          {zones.length > 0 && (
+            <div className="map-legend">
+              <span className="legend-area" aria-hidden="true" />
+              <span>Зоны завершения</span>
+              <strong>{zones.map((zone) => zone.name).join(', ')}</strong>
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -255,8 +376,14 @@ function withOverlays(style: StyleSpecification, dark = false): StyleSpecificati
       'rental-cars': { type: 'geojson', data: carData([]) },
       'rental-zones': { type: 'geojson', data: zoneData([]) },
     },
-    layers: [...style.layers, ...overlays.map((layer) => dark && layer.type === 'line'
-      ? { ...layer, paint: { ...layer.paint, 'line-color': '#94d7df' } } : layer)],
+    layers: [
+      ...style.layers,
+      ...overlays.map((layer) =>
+        dark && layer.type === 'line'
+          ? { ...layer, paint: { ...layer.paint, 'line-color': '#94d7df' } }
+          : layer,
+      ),
+    ],
   }
 }
 
@@ -278,7 +405,7 @@ function zoneData(zones: Zone[]) {
       const coordinates = zone.polygon.map(({ lon, lat }) => [lon, lat])
       const [first] = coordinates
       const last = coordinates.at(-1)
-      if (last && (last[0] !== first[0] || last[1] !== first[1])) coordinates.push(first)
+      if (first && last && (last[0] !== first[0] || last[1] !== first[1])) coordinates.push(first)
       return {
         type: 'Feature' as const,
         properties: {},
@@ -291,35 +418,62 @@ function zoneData(zones: Zone[]) {
 function rasterStyle(): StyleSpecification {
   return {
     version: 8,
-    sources: { base: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256,
-      maxzoom: 19, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' } },
+    sources: {
+      base: {
+        type: 'raster',
+        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+      },
+    },
     layers: [{ id: 'base', type: 'raster', source: 'base' }],
   }
 }
 
 function recolor(style: StyleSpecification): StyleSpecification {
-  return { ...style, layers: style.layers.map((layer) => {
-    const override = greyPaint[layer.id]
-    if (!override || !('paint' in layer)) return layer
-    const paint: Record<string, unknown> = { ...layer.paint, ...override }
-    delete paint['fill-pattern']
-    return { ...layer, paint } as typeof layer
-  }) }
+  return {
+    ...style,
+    layers: style.layers.map((layer) => {
+      const override = greyPaint[layer.id]
+      if (!override || !('paint' in layer)) return layer
+      const paint: Record<string, unknown> = { ...layer.paint, ...override }
+      delete paint['fill-pattern']
+      return { ...layer, paint } as typeof layer
+    }),
+  }
 }
 
 function updateBuildings(view: Map | null, vector: boolean, enabled: boolean, dark: boolean) {
   const layers = view?.getStyle()?.layers
   if (!view || !layers) return
-  if (vector && view.getSource('openmaptiles') && !layers.some((layer) => layer.type === 'fill-extrusion')) {
-    view.addLayer({
-      id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building',
-      paint: { 'fill-extrusion-color': dark ? '#2a3038' : '#d3d8de',
-        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10],
-        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.7 },
-    }, layers.find((layer) => layer.type === 'symbol')?.id)
+  if (
+    vector &&
+    view.getSource('openmaptiles') &&
+    !layers.some((layer) => layer.type === 'fill-extrusion')
+  ) {
+    view.addLayer(
+      {
+        id: 'buildings-3d',
+        type: 'fill-extrusion',
+        source: 'openmaptiles',
+        'source-layer': 'building',
+        paint: {
+          'fill-extrusion-color': dark ? '#2a3038' : '#d3d8de',
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-opacity': 0.7,
+        },
+      },
+      layers.find((layer) => layer.type === 'symbol')?.id,
+    )
   }
   for (const layer of view.getStyle().layers) {
-    if (layer.type === 'fill-extrusion') view.setLayoutProperty(layer.id, 'visibility', vector && enabled ? 'visible' : 'none')
+    if (layer.type === 'fill-extrusion')
+      view.setLayoutProperty(layer.id, 'visibility', vector && enabled ? 'visible' : 'none')
   }
-  view.easeTo({ pitch: vector && enabled && Boolean(view.getSource('openmaptiles')) ? 55 : 0, duration: 0 })
+  view.easeTo({
+    pitch: vector && enabled && Boolean(view.getSource('openmaptiles')) ? 55 : 0,
+    duration: 0,
+  })
 }
