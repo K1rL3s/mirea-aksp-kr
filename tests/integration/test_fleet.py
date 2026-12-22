@@ -294,7 +294,13 @@ def test_zone_editing_and_inclusive_finish_check(
     zone = {
         "name": "Тестовая зона",
         "district": "Тестовый район",
-        "polygon": center["polygon"],
+        "polygon": [
+            {"lat": 55.74, "lon": 37.60},
+            {"lat": 55.74, "lon": 37.63},
+            {"lat": 55.77, "lon": 37.63},
+            {"lat": 55.77, "lon": 37.60},
+            {"lat": 55.74, "lon": 37.60},
+        ],
         "enabled": False,
     }
     a, b, c, d, _ = zone["polygon"]
