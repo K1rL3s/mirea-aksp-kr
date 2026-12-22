@@ -22,14 +22,18 @@ def upgrade() -> None:
     op.create_table(
         "driver_licenses",
         sa.Column(
-            "user_id", sa.Uuid(), sa.ForeignKey("users.user_id"), primary_key=True
+            "user_id",
+            sa.Uuid(),
+            sa.ForeignKey("users.user_id"),
+            primary_key=True,
         ),
         sa.Column("number", sa.String(10), nullable=False),
         sa.Column("expires_on", sa.Date(), nullable=False),
         sa.Column("status", sa.Text(), nullable=False),
         sa.UniqueConstraint("number", name="uq_driver_licenses_number"),
         sa.CheckConstraint(
-            "status IN ('pending', 'verified')", name="ck_driver_licenses_status"
+            "status IN ('pending', 'verified')",
+            name="ck_driver_licenses_status",
         ),
         sa.CheckConstraint("number ~ '^[0-9]{10}$'", name="ck_driver_licenses_number"),
     )

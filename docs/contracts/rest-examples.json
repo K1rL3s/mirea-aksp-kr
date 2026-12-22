@@ -306,7 +306,7 @@
         "status": "finished",
         "started_at": "2026-11-18T08:02:00Z",
         "ended_at": "2026-11-18T08:48:28Z",
-        "total_kopecks": 50010,
+        "total_kopecks": 49734,
         "payment_status": "pending"
       }
     }
@@ -345,7 +345,7 @@
       "body": {
         "event_id": "00000000-0000-4000-8000-000000000006",
         "trip_id": "00000000-0000-4000-8000-000000000005",
-        "amount_kopecks": 50010,
+        "amount_kopecks": 49734,
         "status": "succeeded"
       }
     },
@@ -369,7 +369,7 @@
       "body": {
         "event_id": "00000000-0000-4000-8000-000000000006",
         "trip_id": "00000000-0000-4000-8000-000000000005",
-        "amount_kopecks": 50010,
+        "amount_kopecks": 49734,
         "status": "succeeded"
       }
     },
@@ -393,7 +393,7 @@
       "body": {
         "event_id": "00000000-0000-4000-8000-000000000006",
         "trip_id": "00000000-0000-4000-8000-000000000005",
-        "amount_kopecks": 50011,
+        "amount_kopecks": 49735,
         "status": "succeeded"
       }
     },
@@ -421,7 +421,7 @@
       "body": {
         "event_id": "00000000-0000-4000-8000-000000000006",
         "trip_id": "00000000-0000-4000-8000-000000000005",
-        "amount_kopecks": 50010,
+        "amount_kopecks": 49734,
         "status": "succeeded"
       }
     },
@@ -461,7 +461,7 @@
             "status": "finished",
             "started_at": "2026-11-18T08:02:00Z",
             "ended_at": "2026-11-18T08:48:28Z",
-            "total_kopecks": 50010,
+            "total_kopecks": 49734,
             "payment_status": "paid"
           }
         ]
@@ -513,6 +513,6 @@
         "seconds": 720
       }
     ],
-    "total_kopecks": 50010
+    "total_kopecks": 49734
   }
 }

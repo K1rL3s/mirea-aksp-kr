@@ -1,15 +1,17 @@
 from asyncio import timeout
 from collections.abc import Callable
+from typing import Any
 from uuid import UUID
 
-from psycopg import AsyncConnection
-from psycopg import OperationalError as PostgresOperationalError
+from psycopg import AsyncConnection, OperationalError as PostgresOperationalError
+from psycopg.errors import UniqueViolation
 from sqlalchemy import (
     Column,
     Date,
     Engine,
     ForeignKey,
     MetaData,
+    Select,
     String,
     Table,
     Text,
@@ -39,12 +41,15 @@ licenses = Table(
     Column("status", Text, nullable=False),
 )
 account_query = select(
-    users, licenses.c.number, licenses.c.expires_on, licenses.c.status
+    users,
+    licenses.c.number,
+    licenses.c.expires_on,
+    licenses.c.status,
 ).select_from(users.outerjoin(licenses))
 
 
 class PostgresAccounts:
-    def __init__(self, engine: Engine):
+    def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
     def find_by_email(self, email: str) -> Account | None:
@@ -53,7 +58,7 @@ class PostgresAccounts:
     def find_by_id(self, user_id: UUID) -> Account | None:
         return self.find(account_query.where(users.c.user_id == user_id))
 
-    def find(self, statement) -> Account | None:
+    def find(self, statement: Select[Any]) -> Account | None:
         with self.engine.connect() as connection:
             record = connection.execute(statement).one_or_none()
         if record is None:
@@ -87,21 +92,23 @@ class PostgresAccounts:
             return connection.execute(statement).scalar_one_or_none() is not None
 
     def change_license(
-        self, user_id: UUID, change: Callable[[License | None], License]
+        self,
+        user_id: UUID,
+        change: Callable[[License | None], License],
     ) -> License | None:
         try:
             with self.engine.begin() as connection:
                 user = connection.execute(
                     select(users.c.user_id)
                     .where(users.c.user_id == user_id)
-                    .with_for_update()
+                    .with_for_update(),
                 ).scalar_one_or_none()
                 if user is None:
                     return None
                 record = connection.execute(
                     select(licenses)
                     .where(licenses.c.user_id == user_id)
-                    .with_for_update()
+                    .with_for_update(),
                 ).one_or_none()
                 current = (
                     License(record.number, record.expires_on, record.status)
@@ -119,18 +126,23 @@ class PostgresAccounts:
                         insert(licenses)
                         .values(user_id=user_id, **values)
                         .on_conflict_do_update(
-                            index_elements=[licenses.c.user_id], set_=values
-                        )
+                            index_elements=[licenses.c.user_id],
+                            set_=values,
+                        ),
                     )
                 return updated
         except IntegrityError as error:
-            if error.orig.diag.constraint_name == "uq_driver_licenses_number":
+            if (
+                isinstance(error.orig, UniqueViolation)
+                and error.orig.diag.constraint_name == "uq_driver_licenses_number"
+            ):
                 raise ApiError("license_in_use") from error
             raise
 
     async def check(self) -> None:
         parameters = self.engine.url.translate_connect_args(
-            username="user", database="dbname"
+            username="user",
+            database="dbname",
         )
         try:
             async with timeout(1.5):

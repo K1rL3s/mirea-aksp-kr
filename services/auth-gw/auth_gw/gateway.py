@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -57,7 +57,7 @@ class Gateway:
         access: Access,
         tokens: Tokens,
         upstreams: dict[str, Upstream],
-    ):
+    ) -> None:
         self.http = http
         self.access = access
         self.tokens = tokens
@@ -72,7 +72,7 @@ class Gateway:
                 include_in_schema=False,
             )
 
-    def handler(self, route: Route) -> Callable:
+    def handler(self, route: Route) -> Callable[[Request], Awaitable[Response]]:
         async def proxy(request: Request) -> Response:
             return await self.forward(route, request)
 
@@ -80,11 +80,12 @@ class Gateway:
 
     async def forward(self, route: Route, request: Request) -> Response:
         user_id, role = self.tokens.identify(
-            request.headers.get("Authorization"), route.role
+            request.headers.get("Authorization"),
+            route.role,
         )
         try:
             path = route.path.format(
-                **{name: UUID(value) for name, value in request.path_params.items()}
+                **{name: UUID(value) for name, value in request.path_params.items()},
             )
         except ValueError as error:
             raise ApiError("validation_error") from error
@@ -103,16 +104,20 @@ class Gateway:
             if name in request.headers:
                 headers[name] = request.headers[name]
         url = httpx.URL(
-            upstream.url + path, query=request.scope["query_string"] or None
+            upstream.url + path,
+            query=request.scope["query_string"] or None,
         )
         outbound = httpx.Request(
-            route.method, url, headers=headers, content=await request.body()
+            route.method,
+            url,
+            headers=headers,
+            content=await request.body(),
         )
         try:
             received = await self.http.send(outbound)
         except httpx.RequestError as error:
             raise ApiError("dependency_unavailable") from error
-        if received.status_code == 401:
+        if received.status_code == httpx.codes.UNAUTHORIZED:
             raise ApiError("dependency_unavailable")
         response_headers = {}
         if "Content-Type" in received.headers:

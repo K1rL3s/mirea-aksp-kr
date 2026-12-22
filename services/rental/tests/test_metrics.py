@@ -1,13 +1,18 @@
 import asyncio
 
+import httpx
+import pytest
 from httpx import ASGITransport, AsyncClient
 from prometheus_client.parser import text_string_to_metric_families
-from rental.main import create_app
-from rental.store import RentalStore
 from sqlalchemy.exc import OperationalError
 
+from rental.main import create_app
+from rental.store import RentalStore
 
-def test_database_outage_preserves_http_metrics(monkeypatch):
+
+def test_database_outage_preserves_http_metrics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for setting in (
         "POSTGRES_RENTAL_PASSWORD",
         "REDIS_RENTAL_PASSWORD",
@@ -17,12 +22,12 @@ def test_database_outage_preserves_http_metrics(monkeypatch):
     ):
         monkeypatch.setenv(setting, "test")
 
-    def database_unavailable(self):
+    def database_unavailable(_store: RentalStore) -> None:
         raise OperationalError(None, None, RuntimeError("database unavailable"))
 
     monkeypatch.setattr(RentalStore, "active_counts", database_unavailable)
 
-    async def scrape():
+    async def scrape() -> httpx.Response:
         transport = ASGITransport(app=create_app())
         async with AsyncClient(transport=transport, base_url="http://rental") as client:
             assert (await client.get("/unknown")).status_code == 404

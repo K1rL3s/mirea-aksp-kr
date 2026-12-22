@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import (
@@ -32,7 +32,7 @@ Longitude = Annotated[
 ]
 Name = Annotated[str, Field(pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")]
 StoredName = Annotated[str, Field(pattern=r"^[^\x00]+$")]
-Rate = Annotated[int, Field(ge=0)]
+Rate = Annotated[int, Field(ge=0, lt=2**63)]
 
 
 class Point(BaseModel):
@@ -56,10 +56,12 @@ class TariffInput(BaseModel):
 
     name: Name
     drive_kopecks_per_min: Annotated[
-        Rate, Field(description="Копеек за минуту движения", examples=[1190])
+        Rate,
+        Field(description="Копеек за минуту движения", examples=[1190]),
     ]
     wait_kopecks_per_min: Annotated[
-        Rate, Field(description="Копеек за минуту ожидания", examples=[450])
+        Rate,
+        Field(description="Копеек за минуту ожидания", examples=[450]),
     ]
 
 
@@ -150,4 +152,4 @@ class RentalEvent(BaseModel):
     event_id: UUID
     request_id: UUID
     occurred_at: AwareDatetime
-    data: dict
+    data: dict[str, Any]

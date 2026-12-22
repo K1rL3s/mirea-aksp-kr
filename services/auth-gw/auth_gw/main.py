@@ -1,10 +1,13 @@
 import json
 import os
 import re
+import sys
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import date
+from http import HTTPStatus
 from time import monotonic
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 import httpx
@@ -13,7 +16,7 @@ from alembic.config import Config
 from email_validator import validate_email
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.security import HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     CollectorRegistry,
@@ -23,8 +26,9 @@ from prometheus_client import (
 )
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import URL, create_engine
-from sqlalchemy.exc import OperationalError, TimeoutError
+from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse
 
 from services.api_docs import build_error_response, error_responses
@@ -57,14 +61,16 @@ class Credentials(BaseModel):
         Field(description="Адрес электронной почты", examples=["driver@example.com"]),
     ]
     password: Annotated[
-        str, Field(min_length=8, max_length=128, examples=["Demo-pass-123"])
+        str,
+        Field(min_length=8, max_length=128, examples=["Demo-pass-123"]),
     ]
 
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
         return validate_email(
-            value.strip().lower(), check_deliverability=False
+            value.strip().lower(),
+            check_deliverability=False,
         ).normalized.lower()
 
 
@@ -72,21 +78,25 @@ class LicenseInput(BaseModel):
     number: Annotated[
         str,
         Field(
-            pattern=r"^[0-9]{10}$", description="Десять цифр", examples=["0000000001"]
+            pattern=r"^[0-9]{10}$",
+            description="Десять цифр",
+            examples=["0000000001"],
         ),
     ]
     expires_on: Annotated[
         date,
         Field(
-            description="Последний день действия, ГГГГ-ММ-ДД", examples=["2028-11-18"]
+            description="Последний день действия, ГГГГ-ММ-ДД",
+            examples=["2028-11-18"],
         ),
     ]
 
     @field_validator("expires_on", mode="before")
     @classmethod
-    def require_iso_date(cls, value):
+    def require_iso_date(cls, value: object) -> object:
         if not isinstance(value, str) or not re.fullmatch(
-            r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}",
+            value,
         ):
             raise ValueError("Введите дату в формате ГГГГ-ММ-ДД")
         return value
@@ -103,7 +113,7 @@ class UserResponse(BaseModel):
     license_status: Literal["missing", "pending", "verified", "expired"]
 
     @classmethod
-    def from_account(cls, account: Account):
+    def from_account(cls, account: Account) -> Self:
         return cls(
             user_id=account.user_id,
             email=account.email,
@@ -114,7 +124,7 @@ class UserResponse(BaseModel):
 
 class LoginResponse(BaseModel):
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: Annotated[int, Field(description="Срок действия токена в секундах")] = (
         TOKEN_LIFETIME
     )
@@ -126,11 +136,11 @@ class LicenseResponse(BaseModel):
     expires_on: date
 
     @classmethod
-    def from_license(cls, license: License):
+    def from_license(cls, license: License) -> Self:
         return cls(status=license.current_status, expires_on=license.expires_on)
 
 
-def create_app() -> FastAPI:
+def create_app() -> FastAPI:  # noqa: C901, PLR0915
     database = URL.create(
         "postgresql+psycopg",
         username="auth",
@@ -173,7 +183,7 @@ def create_app() -> FastAPI:
     )
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
             migrations = Config("alembic.ini", ini_section="auth")
             migrations.attributes["database_url"] = database
@@ -190,14 +200,17 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Доступ и шлюз каршеринга",
-        description="Учётные записи и удостоверения. Маршруты остальных сервисов описаны в публичном Swagger UI шлюза.",
+        description=(
+            "Учётные записи и удостоверения. Маршруты остальных сервисов описаны в "
+            "публичном Swagger UI шлюза."
+        ),
         responses=error_responses(ERRORS, "dependency_unavailable"),
         redirect_slashes=False,
         lifespan=lifespan,
     )
 
     @app.middleware("http")
-    async def observe(request: Request, call_next):
+    async def observe(request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = str(uuid4())
         request.state.request_id = request_id
         started = monotonic()
@@ -219,7 +232,7 @@ def create_app() -> FastAPI:
                 )
                 requests.labels(method, route, status).inc()
                 duration.labels(method, route).observe(elapsed)
-                print(
+                sys.stdout.write(
                     json.dumps(
                         {
                             "service": "auth-gw",
@@ -228,26 +241,32 @@ def create_app() -> FastAPI:
                             "route": route,
                             "status": status,
                             "duration_ms": round(elapsed * 1000, 2),
-                        }
-                    ),
-                    flush=True,
+                        },
+                    )
+                    + "\n"
                 )
+                sys.stdout.flush()
 
     @app.exception_handler(ApiError)
-    async def handle_api_error(request: Request, error: ApiError):
+    async def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
         return error_response(request, error.code)
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation_error(request: Request, error: RequestValidationError):
+    async def handle_validation_error(
+        request: Request,
+        _error: RequestValidationError,
+    ) -> JSONResponse:
         return error_response(request, "validation_error")
 
     @app.exception_handler(OperationalError)
-    @app.exception_handler(TimeoutError)
-    async def handle_database_error(request: Request, error):
+    @app.exception_handler(PoolTimeoutError)
+    async def handle_database_error(
+        request: Request, _error: Exception
+    ) -> JSONResponse:
         return error_response(request, "dependency_unavailable")
 
     @app.exception_handler(HTTPException)
-    async def handle_http_error(request: Request, error: HTTPException):
+    async def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:
         code = {404: "not_found", 405: "method_not_allowed"}.get(error.status_code)
         if code:
             return error_response(request, code, error.headers)
@@ -258,12 +277,12 @@ def create_app() -> FastAPI:
         )
 
     @app.get("/health", include_in_schema=False)
-    async def health():
+    async def health() -> dict[str, str]:
         await accounts.check()
         return {"status": "ok"}
 
     @app.get("/metrics", include_in_schema=False)
-    def metrics():
+    def metrics() -> Response:
         return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.post(
@@ -285,7 +304,8 @@ def create_app() -> FastAPI:
     def login(body: Credentials) -> LoginResponse:
         account = access.login(body.email, body.password)
         return LoginResponse(
-            access_token=tokens.issue(account), user=UserResponse.from_account(account)
+            access_token=tokens.issue(account),
+            user=UserResponse.from_account(account),
         )
 
     @app.get(
@@ -304,22 +324,30 @@ def create_app() -> FastAPI:
         summary="Указать сведения об удостоверении",
         description="Изменение номера или срока переводит удостоверение в pending.",
         responses=error_responses(
-            ERRORS, "unauthorized", "forbidden", "validation_error", "license_in_use"
+            ERRORS,
+            "unauthorized",
+            "forbidden",
+            "validation_error",
+            "license_in_use",
         ),
     )
     def submit_license(
-        body: LicenseInput, authorization: Authorization = None
+        body: LicenseInput,
+        authorization: Authorization = None,
     ) -> LicenseResponse:
         user_id, _ = tokens.identify(authorization, Role.CLIENT)
         return LicenseResponse.from_license(
-            access.submit_license(user_id, body.number, body.expires_on)
+            access.submit_license(user_id, body.number, body.expires_on),
         )
 
     @app.put(
         f"{API_PREFIX}/operator/users/{{user_id}}/license/verification",
         tags=["Удостоверения"],
         summary="Подтвердить удостоверение клиента",
-        description="Укажите номер и срок из заявления клиента. Новые удостоверения стенда содержат вымышленные сведения.",
+        description=(
+            "Укажите номер и срок из заявления клиента. Новые удостоверения стенда "
+            "содержат вымышленные сведения."
+        ),
         responses=error_responses(
             ERRORS,
             "unauthorized",
@@ -330,11 +358,13 @@ def create_app() -> FastAPI:
         ),
     )
     def verify_license(
-        user_id: UUID, body: VerificationInput, authorization: Authorization = None
+        user_id: UUID,
+        body: VerificationInput,
+        authorization: Authorization = None,
     ) -> LicenseResponse:
         tokens.identify(authorization, Role.OPERATOR)
         return LicenseResponse.from_license(
-            access.verify_license(user_id, body.number, body.expires_on)
+            access.verify_license(user_id, body.number, body.expires_on),
         )
 
     gateway.add_routes(app)
@@ -342,18 +372,25 @@ def create_app() -> FastAPI:
 
 
 def error_response(
-    request: Request, code: str, headers: dict[str, str] | None = None
+    request: Request,
+    code: str,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
-    if ERRORS[code][0] == 401:
+    if ERRORS[code][0] == HTTPStatus.UNAUTHORIZED:
         headers = {**(headers or {}), "WWW-Authenticate": "Bearer"}
     return build_error_response(request, ERRORS, code, headers)
 
 
-class UserAuthorization(HTTPBearer):
-    async def __call__(self, request: Request) -> str | None:
-        return request.headers.get("Authorization")
+def user_authorization(
+    request: Request,
+    _credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(
+            HTTPBearer(scheme_name="UserJWT", bearerFormat="JWT", auto_error=False)
+        ),
+    ],
+) -> str | None:
+    return request.headers.get("Authorization")
 
 
-Authorization = Annotated[
-    str | None, Depends(UserAuthorization(scheme_name="UserJWT", bearerFormat="JWT"))
-]
+Authorization = Annotated[str | None, Depends(user_authorization)]

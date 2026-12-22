@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -29,7 +29,8 @@ class Trip(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     total_kopecks: Annotated[
-        int | None, Field(description="Стоимость поездки в копейках после завершения")
+        int | None,
+        Field(description="Стоимость поездки в копейках после завершения"),
     ]
     payment_status: Literal["pending", "paid"] | None
 
@@ -48,7 +49,12 @@ class PaymentInput(Empty):
     trip_id: UUID
     amount_kopecks: Annotated[
         int,
-        Field(strict=True, ge=0, description="Итоговая стоимость поездки в копейках"),
+        Field(
+            strict=True,
+            ge=0,
+            lt=2**63,
+            description="Итоговая стоимость поездки в копейках",
+        ),
     ]
     status: Literal["succeeded"]
 
@@ -71,7 +77,7 @@ class FinishCheck(BaseModel):
     zone_id: UUID | None
 
     @model_validator(mode="after")
-    def requires_zone(self):
+    def requires_zone(self) -> Self:
         if self.allowed != (self.zone_id is not None):
             raise ValueError("Zone and allowance must agree")
         return self
@@ -79,8 +85,8 @@ class FinishCheck(BaseModel):
 
 class Tariff(BaseModel):
     tariff_id: UUID
-    drive_kopecks_per_min: Annotated[int, Field(strict=True, ge=0)]
-    wait_kopecks_per_min: Annotated[int, Field(strict=True, ge=0)]
+    drive_kopecks_per_min: Annotated[int, Field(strict=True, ge=0, lt=2**63)]
+    wait_kopecks_per_min: Annotated[int, Field(strict=True, ge=0, lt=2**63)]
 
 
 class Terms(BaseModel):

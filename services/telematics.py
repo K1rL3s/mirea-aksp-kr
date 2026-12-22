@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -25,7 +25,8 @@ class Point(BaseModel):
 class Telemetry(BaseModel):
     car_id: UUID
     observed_at: Annotated[
-        AwareDatetime, Field(strict=True, description="Время замера в UTC")
+        AwareDatetime,
+        Field(strict=True, description="Время замера в UTC"),
     ]
     position: Point
     fuel_pct: Annotated[
@@ -78,7 +79,7 @@ class Confirmation(CommandIdentity):
     reason: Literal["expired", "device_rejected"] | None
 
     @model_validator(mode="after")
-    def requires_reason(self):
+    def requires_reason(self) -> Self:
         if (self.result == "ok") != (self.reason is None):
             raise ValueError("Command result and rejection reason must agree")
         return self
@@ -89,7 +90,7 @@ class Confirmation(CommandIdentity):
         command: Command,
         at: datetime,
         reason: Literal["expired", "device_rejected"] | None = None,
-    ):
+    ) -> Self:
         return cls(
             **command.model_dump(include=set(CommandIdentity.model_fields)),
             result="ok" if reason is None else "rejected",

@@ -2,12 +2,14 @@ import asyncio
 import json
 import logging
 import os
-from collections.abc import Iterator
+import sys
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from hmac import compare_digest
+from http import HTTPStatus
 from time import monotonic
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 import httpx
@@ -29,10 +31,10 @@ from prometheus_client.core import GaugeMetricFamily
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import URL, create_engine
-from sqlalchemy.exc import OperationalError
-from sqlalchemy.exc import TimeoutError as PoolTimeoutError
+from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeoutError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse
 
 from services.api_docs import build_error_response, error_responses
@@ -77,6 +79,7 @@ ERRORS = {
     "vehicle_rejected": (409, "Автомобиль отклонил команду"),
     "payment_event_conflict": (409, "Это событие оплаты уже принято с другими данными"),
     "payment_not_pending": (409, "Поездка не ожидает оплаты"),
+    "fare_overflow": (409, "Сумма поездки превышает допустимую"),
     "payment_amount_mismatch": (409, "Сумма не соответствует стоимости поездки"),
     "validation_error": (422, "Проверьте данные запроса"),
     "dependency_unavailable": (503, "Необходимая зависимость недоступна"),
@@ -84,7 +87,8 @@ ERRORS = {
 }
 
 Bearer = Annotated[
-    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+    HTTPAuthorizationCredentials | None,
+    Depends(HTTPBearer(auto_error=False)),
 ]
 IdempotencyKey = Annotated[
     UUID,
@@ -98,15 +102,16 @@ COMMAND_ERRORS = ("operation_in_progress", "vehicle_rejected", "vehicle_timeout"
 
 
 class Permissions:
-    def __init__(self, gateway_token: str):
+    def __init__(self, gateway_token: str) -> None:
         if not gateway_token:
             raise ValueError("Gateway token must be set")
         self.gateway_token = gateway_token.encode()
 
-    def for_role(self, role: str):
+    def for_role(self, role: str) -> Callable[[Request, Bearer], UUID]:
         def authorize(request: Request, bearer: Bearer) -> UUID:
             if bearer is None or not compare_digest(
-                bearer.credentials.encode(), self.gateway_token
+                bearer.credentials.encode(),
+                self.gateway_token,
             ):
                 raise ApiError("unauthorized")
             if request.headers.get("X-User-Role") != role:
@@ -119,7 +124,7 @@ class Permissions:
         return authorize
 
 
-def create_app() -> FastAPI:
+def create_app() -> FastAPI:  # noqa: C901, PLR0915
     postgres_password = os.environ["POSTGRES_RENTAL_PASSWORD"]
     database = URL.create(
         "postgresql+psycopg",
@@ -152,7 +157,11 @@ def create_app() -> FastAPI:
         os.environ["RENTAL_IOT_TOKEN"],
     )
     workflow = RentalWorkflow(
-        store, upstreams, broker, RedisBookingExpiry(redis), run_in_threadpool
+        store,
+        upstreams,
+        broker,
+        RedisBookingExpiry(redis),
+        run_in_threadpool,
     )
     permissions = Permissions(os.environ["AUTH_GW_RENTAL_TOKEN"])
     registry = CollectorRegistry()
@@ -171,7 +180,7 @@ def create_app() -> FastAPI:
     )
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         tasks = []
         try:
             migrations = Config("alembic.ini", ini_section="rental")
@@ -200,17 +209,20 @@ def create_app() -> FastAPI:
             "При бронировании шлюз передаёт X-Driver-License-Status."
         ),
         responses=error_responses(
-            ERRORS, "unauthorized", "forbidden", "dependency_unavailable"
+            ERRORS,
+            "unauthorized",
+            "forbidden",
+            "dependency_unavailable",
         ),
         redirect_slashes=False,
         lifespan=lifespan,
     )
     client = APIRouter()
-    Client = Annotated[UUID, Depends(permissions.for_role("client"))]
-    Operator = Annotated[UUID, Depends(permissions.for_role("operator"))]
+    driver = Depends(permissions.for_role("client"))
+    operator = Depends(permissions.for_role("operator"))
 
     @app.middleware("http")
-    async def observe(request: Request, call_next):
+    async def observe(request: Request, call_next: RequestResponseEndpoint) -> Response:
         request.state.received_at = datetime.now(UTC)
         try:
             request_id = UUID(request.headers.get("X-Request-ID", ""))
@@ -234,7 +246,7 @@ def create_app() -> FastAPI:
                 elapsed = monotonic() - started
                 requests.labels(method, route, status).inc()
                 duration.labels(method, route).observe(elapsed)
-                print(
+                sys.stdout.write(
                     json.dumps(
                         {
                             "service": "rental",
@@ -244,21 +256,22 @@ def create_app() -> FastAPI:
                             "route": route,
                             "status": status,
                             "duration_ms": round(elapsed * 1000, 2),
-                        }
-                    ),
-                    flush=True,
+                        },
+                    )
+                    + "\n"
                 )
+                sys.stdout.flush()
 
     @app.exception_handler(ApiError)
-    async def api_error(request: Request, error: ApiError):
+    async def api_error(request: Request, error: ApiError) -> JSONResponse:
         return error_response(request, error.code)
 
     @app.exception_handler(RequestValidationError)
-    async def invalid(request: Request, error: RequestValidationError):
+    async def invalid(request: Request, _error: RequestValidationError) -> JSONResponse:
         return error_response(request, "validation_error")
 
     @app.exception_handler(HTTPException)
-    async def invalid_path(request: Request, error: HTTPException):
+    async def invalid_path(request: Request, error: HTTPException) -> JSONResponse:
         if error.status_code in (404, 405):
             return error_response(
                 request,
@@ -266,17 +279,18 @@ def create_app() -> FastAPI:
             )
         return JSONResponse({"detail": error.detail}, status_code=error.status_code)
 
-    async def unavailable(request: Request, error: Exception):
+    async def unavailable(request: Request, _error: Exception) -> JSONResponse:
         LOGGER.warning(
-            "rental database unavailable; request_id=%s", request.state.request_id
+            "rental database unavailable; request_id=%s",
+            request.state.request_id,
         )
         return error_response(request, "dependency_unavailable")
 
     for exc in DATABASE_ERRORS:
         app.add_exception_handler(exc, unavailable)
 
-    @app.get("/health", include_in_schema=False)
-    async def health(request: Request):
+    @app.get("/health", include_in_schema=False, response_model=None)
+    async def health(request: Request) -> Response | dict[str, str]:
         try:
             async with (
                 asyncio.timeout(1.5),
@@ -295,7 +309,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/metrics", include_in_schema=False)
-    def metrics():
+    def metrics() -> Response:
         return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @client.get(
@@ -304,7 +318,7 @@ def create_app() -> FastAPI:
         tags=["Аренда"],
         summary="Получить активную аренду",
     )
-    def active(request: Request, user: Client):
+    def active(request: Request, user: Annotated[UUID, driver]) -> dict[str, Any]:
         return store.active(user, request.state.request_id)
 
     @client.post(
@@ -313,7 +327,9 @@ def create_app() -> FastAPI:
         status_code=201,
         tags=["Бронирование"],
         summary="Забронировать автомобиль",
-        description="Подтверждённое удостоверение обязательно. Бронь действует 10 минут.",
+        description=(
+            "Подтверждённое удостоверение обязательно. Бронь действует 10 минут."
+        ),
         responses=error_responses(
             ERRORS,
             "validation_error",
@@ -325,11 +341,16 @@ def create_app() -> FastAPI:
         ),
     )
     async def book(
-        request: Request, user: Client, key: IdempotencyKey, body: BookingInput
-    ):
+        request: Request,
+        user: Annotated[UUID, driver],
+        key: IdempotencyKey,
+        body: BookingInput,
+    ) -> JSONResponse:
         operation = operation_for(request, user, key, body.model_dump(mode="json"))
         reply = await workflow.book(
-            operation, body.car_id, request.headers.get("X-Driver-License-Status", "")
+            operation,
+            body.car_id,
+            request.headers.get("X-Driver-License-Status", ""),
         )
         return mutation_response(request, reply)
 
@@ -340,7 +361,9 @@ def create_app() -> FastAPI:
         summary="Получить свою бронь",
         responses=error_responses(ERRORS, "validation_error", "not_found"),
     )
-    def get_booking(request: Request, user: Client, booking_id: UUID):
+    def get_booking(
+        request: Request, user: Annotated[UUID, driver], booking_id: UUID
+    ) -> dict[str, Any]:
         return store.booking(user, booking_id, request.state.request_id)
 
     @client.post(
@@ -352,13 +375,17 @@ def create_app() -> FastAPI:
     )
     def cancel(
         request: Request,
-        user: Client,
+        user: Annotated[UUID, driver],
         key: IdempotencyKey,
         booking_id: UUID,
         body: Empty,
-    ):
+    ) -> JSONResponse:
         return mutation_response(
-            request, store.cancel(operation_for(request, user, key, {}), booking_id)
+            request,
+            store.cancel(
+                operation_for(request, user, key, body.model_dump(mode="json")),
+                booking_id,
+            ),
         )
 
     @client.post(
@@ -367,20 +394,28 @@ def create_app() -> FastAPI:
         status_code=201,
         tags=["Поездки"],
         summary="Открыть автомобиль и начать поездку",
-        description="Поездка начинается после подтверждения открытия автомобилем. При тайм-ауте повторите запрос с прежним ключом.",
+        description=(
+            "Поездка начинается после подтверждения открытия автомобилем. "
+            "При тайм-ауте повторите запрос с прежним ключом."
+        ),
         responses=error_responses(
-            ERRORS, *RETRY_ERRORS, *COMMAND_ERRORS, "booking_inactive"
+            ERRORS,
+            *RETRY_ERRORS,
+            *COMMAND_ERRORS,
+            "booking_inactive",
         ),
     )
     async def start(
         request: Request,
-        user: Client,
+        user: Annotated[UUID, driver],
         key: IdempotencyKey,
         booking_id: UUID,
         body: Empty,
-    ):
+    ) -> JSONResponse:
         reply = await workflow.start(
-            operation_for(request, user, key, {}), booking_id, request.state.received_at
+            operation_for(request, user, key, body.model_dump(mode="json")),
+            booking_id,
+            request.state.received_at,
         )
         return mutation_response(request, reply)
 
@@ -391,7 +426,7 @@ def create_app() -> FastAPI:
         summary="Получить историю поездок",
         description="Завершённые поездки отсортированы от новых к старым.",
     )
-    def history(user: Client):
+    def history(user: Annotated[UUID, driver]) -> dict[str, Any]:
         return store.history(user)
 
     @client.get(
@@ -401,7 +436,7 @@ def create_app() -> FastAPI:
         summary="Получить свою поездку",
         responses=error_responses(ERRORS, "validation_error", "not_found"),
     )
-    def get_trip(user: Client, trip_id: UUID):
+    def get_trip(user: Annotated[UUID, driver], trip_id: UUID) -> dict[str, Any]:
         return store.trip(user, trip_id)
 
     @client.post(
@@ -410,16 +445,25 @@ def create_app() -> FastAPI:
         tags=["Поездки"],
         summary="Перейти в режим ожидания",
         responses=error_responses(
-            ERRORS, *RETRY_ERRORS, "operation_in_progress", "invalid_trip_state"
+            ERRORS,
+            *RETRY_ERRORS,
+            "operation_in_progress",
+            "invalid_trip_state",
         ),
     )
     def wait(
-        request: Request, user: Client, key: IdempotencyKey, trip_id: UUID, body: Empty
-    ):
+        request: Request,
+        user: Annotated[UUID, driver],
+        key: IdempotencyKey,
+        trip_id: UUID,
+        body: Empty,
+    ) -> JSONResponse:
         return mutation_response(
             request,
             store.change_mode(
-                operation_for(request, user, key, {}), trip_id, "waiting"
+                operation_for(request, user, key, body.model_dump(mode="json")),
+                trip_id,
+                "waiting",
             ),
         )
 
@@ -429,16 +473,25 @@ def create_app() -> FastAPI:
         tags=["Поездки"],
         summary="Продолжить движение",
         responses=error_responses(
-            ERRORS, *RETRY_ERRORS, "operation_in_progress", "invalid_trip_state"
+            ERRORS,
+            *RETRY_ERRORS,
+            "operation_in_progress",
+            "invalid_trip_state",
         ),
     )
     def resume(
-        request: Request, user: Client, key: IdempotencyKey, trip_id: UUID, body: Empty
-    ):
+        request: Request,
+        user: Annotated[UUID, driver],
+        key: IdempotencyKey,
+        trip_id: UUID,
+        body: Empty,
+    ) -> JSONResponse:
         return mutation_response(
             request,
             store.change_mode(
-                operation_for(request, user, key, {}), trip_id, "driving"
+                operation_for(request, user, key, body.model_dump(mode="json")),
+                trip_id,
+                "driving",
             ),
         )
 
@@ -449,7 +502,8 @@ def create_app() -> FastAPI:
         summary="Завершить поездку",
         description=(
             "Последний замер должен быть в действующей зоне завершения. "
-            "После подтверждения закрытия возвращаются итоговая стоимость и статус pending."
+            "После подтверждения закрытия возвращаются итоговая стоимость и статус "
+            "pending."
         ),
         responses=error_responses(
             ERRORS,
@@ -457,13 +511,20 @@ def create_app() -> FastAPI:
             *COMMAND_ERRORS,
             "invalid_trip_state",
             "outside_finish_zone",
+            "fare_overflow",
             "telemetry_unavailable",
         ),
     )
     async def finish(
-        request: Request, user: Client, key: IdempotencyKey, trip_id: UUID, body: Empty
-    ):
-        reply = await workflow.finish(operation_for(request, user, key, {}), trip_id)
+        request: Request,
+        user: Annotated[UUID, driver],
+        key: IdempotencyKey,
+        trip_id: UUID,
+        body: Empty,
+    ) -> JSONResponse:
+        reply = await workflow.finish(
+            operation_for(request, user, key, body.model_dump(mode="json")), trip_id
+        )
         return mutation_response(request, reply)
 
     @app.post(
@@ -471,7 +532,10 @@ def create_app() -> FastAPI:
         response_model=PaymentResult,
         tags=["Оплата"],
         summary="Подтвердить тестовую оплату",
-        description="Передайте итоговую стоимость поездки. Точный повтор с тем же event_id возвращает прежний результат.",
+        description=(
+            "Передайте итоговую стоимость поездки. Точный повтор с тем же event_id "
+            "возвращает прежний результат."
+        ),
         responses=error_responses(
             ERRORS,
             "validation_error",
@@ -480,18 +544,28 @@ def create_app() -> FastAPI:
             "payment_amount_mismatch",
         ),
     )
-    def pay(request: Request, user: Operator, body: PaymentInput):
+    def pay(
+        request: Request, _user: Annotated[UUID, operator], body: PaymentInput
+    ) -> dict[str, Any]:
         return store.pay(
-            request.state.request_id, body.event_id, body.trip_id, body.amount_kopecks
+            request.state.request_id,
+            body.event_id,
+            body.trip_id,
+            body.amount_kopecks,
         )
 
     app.include_router(client)
     return app
 
 
-def operation_for(request: Request, user: UUID, key: UUID, body: dict) -> Operation:
+def operation_for(
+    request: Request,
+    user: UUID,
+    key: UUID,
+    body: dict[str, Any],
+) -> Operation:
     path = request.scope["route"].path.format(
-        **{name: UUID(value) for name, value in request.path_params.items()}
+        **{name: UUID(value) for name, value in request.path_params.items()},
     )
     return Operation(user, path, key, request.state.request_id, body)
 
@@ -501,7 +575,7 @@ def error_response(request: Request, code: str) -> JSONResponse:
 
 
 def mutation_response(request: Request, reply: Reply) -> JSONResponse:
-    if reply.status >= 400:
+    if reply.status >= HTTPStatus.BAD_REQUEST:
         return error_response(request, reply.body["code"])
     return JSONResponse(reply.body, status_code=reply.status)
 
@@ -550,7 +624,7 @@ async def publish_outbox(store: RentalStore, broker: RentalBroker) -> None:
 
 
 class ActiveRentalMetrics:
-    def __init__(self, store: RentalStore):
+    def __init__(self, store: RentalStore) -> None:
         self.store = store
 
     def collect(self) -> Iterator[GaugeMetricFamily]:
@@ -560,7 +634,9 @@ class ActiveRentalMetrics:
             LOGGER.warning("rental active booking and trip metrics unavailable")
             return
         metric = GaugeMetricFamily(
-            "rental_active_rentals", "Active bookings and trips", labels=["stage"]
+            "rental_active_rentals",
+            "Active bookings and trips",
+            labels=["stage"],
         )
         metric.add_metric(["booking"], bookings)
         metric.add_metric(["trip"], trips)

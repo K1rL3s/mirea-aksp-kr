@@ -15,7 +15,7 @@ class Role(StrEnum):
 
 
 class ApiError(Exception):
-    def __init__(self, code: str):
+    def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(code)
 
@@ -57,12 +57,14 @@ class Accounts(Protocol):
     def add(self, account: Account) -> bool: ...
 
     def change_license(
-        self, user_id: UUID, change: Callable[[License | None], License]
+        self,
+        user_id: UUID,
+        change: Callable[[License | None], License],
     ) -> License | None: ...
 
 
 class Access:
-    def __init__(self, accounts: Accounts):
+    def __init__(self, accounts: Accounts) -> None:
         self.accounts = accounts
         self.passwords = PasswordHasher()
 

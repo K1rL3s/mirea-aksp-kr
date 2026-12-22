@@ -35,7 +35,7 @@ return {'', stamp}
 
 
 class RedisTelematics:
-    def __init__(self):
+    def __init__(self) -> None:
         self.redis = Redis(
             host="redis",
             username="iot",
@@ -56,7 +56,7 @@ class RedisTelematics:
                 f"iot:telemetry:{telemetry.car_id}",
                 observed_at,
                 payload,
-            )
+            ),
         )
 
     async def latest(self, car_id: UUID) -> Telemetry | None:
@@ -70,10 +70,14 @@ class RedisTelematics:
         previous = await self.redis.set(key, pending, nx=True, get=True)
         if previous is None:
             return None
+        if isinstance(previous, bool):
+            raise TypeError("Expected the previous command from Redis")
         stored = json.loads(previous)
         if stored["command"] != identity:
             return Confirmation.for_command(
-                command, datetime.now(UTC), "device_rejected"
+                command,
+                datetime.now(UTC),
+                "device_rejected",
             )
         if stored["confirmation"] is not None:
             return Confirmation.model_validate(stored["confirmation"])
@@ -86,12 +90,14 @@ class RedisTelematics:
                 {
                     "command": command.model_dump_json(),
                     "confirmation": confirmation.model_dump(mode="json"),
-                }
+                },
             ),
         )
 
     async def execute(
-        self, command: Command, wait_until: datetime
+        self,
+        command: Command,
+        wait_until: datetime,
     ) -> Confirmation | None:
         outcome = await self.redis.eval(
             APPLY_COMMAND,
@@ -107,7 +113,9 @@ class RedisTelematics:
             return None
         reason, at = outcome
         return Confirmation.for_command(
-            command, EPOCH + timedelta(microseconds=int(at)), reason or None
+            command,
+            EPOCH + timedelta(microseconds=int(at)),
+            reason or None,
         )
 
     async def doors_locked(self, car_id: UUID) -> bool:

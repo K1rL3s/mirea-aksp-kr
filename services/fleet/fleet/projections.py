@@ -19,7 +19,7 @@ OCCUPANCY_TOPICS = {
 
 
 class FleetProjections:
-    def __init__(self, store: PostgresFleet):
+    def __init__(self, store: PostgresFleet) -> None:
         self.store = store
 
     async def update_position(self, message: Msg) -> None:
@@ -40,17 +40,23 @@ class FleetProjections:
             )
         except ValidationError as error:
             LOGGER.warning(
-                "fleet rejected invalid %s event: %s", message.subject, error
+                "fleet rejected invalid %s event: %s",
+                message.subject,
+                error,
             )
             await message.term()
             return
         try:
             await run_in_threadpool(
-                self.store.project_occupancy, event.event_id, occupancy
+                self.store.project_occupancy,
+                event.event_id,
+                occupancy,
             )
         except SQLAlchemyError as error:
             LOGGER.warning(
-                "fleet could not project event %s: %s", event.event_id, error
+                "fleet could not project event %s: %s",
+                event.event_id,
+                error,
             )
             await message.nak(delay=1)
             return

@@ -1,6 +1,8 @@
 import asyncio
 import json
 import os
+import sys
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from alembic import command
@@ -55,7 +57,7 @@ def create_app() -> FastAPI:
     )
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         try:
             migrations = Config("alembic.ini", ini_section="analytics")
             migrations.attributes["database_url"] = database
@@ -63,7 +65,7 @@ def create_app() -> FastAPI:
             async with await connect_broker("analytics") as nats:
                 projection = RentalProjection(store, recorded)
                 task = asyncio.create_task(
-                    consume_rental_events(nats, DURABLE, projection.receive)
+                    consume_rental_events(nats, DURABLE, projection.receive),
                 )
                 app.state.nats = nats
                 app.state.consumer = task
@@ -77,17 +79,21 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Аналитика каршеринга",
-        description="Сервис получает события аренды из JetStream и обновляет витрины PostgreSQL для Grafana.",
+        description=(
+            "Сервис получает события аренды из JetStream и обновляет витрины "
+            "PostgreSQL для Grafana."
+        ),
         lifespan=lifespan,
     )
 
-    @app.get("/health", include_in_schema=False)
-    async def health():
+    @app.get("/health", include_in_schema=False, response_model=None)
+    async def health() -> Response | dict[str, str]:
         nats = app.state.nats
         if nats.is_connected and not app.state.consumer.done():
             try:
                 await nats.jetstream(timeout=1).consumer_info(
-                    RENTAL_EVENTS_STREAM, DURABLE
+                    RENTAL_EVENTS_STREAM,
+                    DURABLE,
                 )
                 await run_in_threadpool(store.check)
                 return {"status": "ok"}
@@ -96,14 +102,14 @@ def create_app() -> FastAPI:
         return JSONResponse({"status": "unavailable"}, status_code=503)
 
     @app.get("/metrics", include_in_schema=False)
-    def metrics():
+    def metrics() -> Response:
         return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     return app
 
 
 class RentalProjection:
-    def __init__(self, store: PostgresAnalytics, recorded: Counter):
+    def __init__(self, store: PostgresAnalytics, recorded: Counter) -> None:
         self.store = store
         self.recorded = recorded
 
@@ -111,7 +117,9 @@ class RentalProjection:
         try:
             event = RentalEvent.model_validate_json(message.data)
             recorded = await run_in_threadpool(
-                self.store.project, message.subject, event
+                self.store.project,
+                message.subject,
+                event,
             )
         except ValidationError:
             LOGGER.warning("analytics rejected invalid %s event", message.subject)
@@ -119,21 +127,24 @@ class RentalProjection:
             return
         except SQLAlchemyError as error:
             LOGGER.warning(
-                "analytics could not record event %s: %s", event.event_id, error
+                "analytics could not record event %s: %s",
+                message.subject,
+                type(error).__name__,
             )
             await message.nak(delay=1)
             return
         if recorded:
             self.recorded.inc()
-            print(
+            sys.stdout.write(
                 json.dumps(
                     {
                         "service": "analytics",
                         "event_id": str(event.event_id),
                         "request_id": str(event.request_id),
                         "subject": message.subject,
-                    }
-                ),
-                flush=True,
+                    },
+                )
+                + "\n"
             )
+            sys.stdout.flush()
         await message.ack()

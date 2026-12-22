@@ -1,17 +1,20 @@
 import asyncio
 import json
 import logging
+from collections.abc import Awaitable
 from datetime import datetime
 from math import ceil
+from typing import Any, Protocol
 from uuid import UUID
 
 import httpx
 import nats
+from nats.aio.client import Client
 from nats.errors import Error as NatsError
 from nats.js.api import RetentionPolicy, StorageType
+from nats.js.client import JetStreamContext
 from nats.js.errors import NotFoundError
 from pydantic import BaseModel, ValidationError
-from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from services.nats_connection import connect_broker
@@ -33,14 +36,14 @@ class RentalUpstreams:
         fleet_token: str,
         iot_url: str,
         iot_token: str,
-    ):
+    ) -> None:
         self.http = http
         self.fleet_url = fleet_url
         self.fleet_token = fleet_token
         self.iot_url = iot_url
         self.iot_token = iot_token
 
-    async def terms(self, car_id: UUID, request_id: UUID) -> dict | None:
+    async def terms(self, car_id: UUID, request_id: UUID) -> dict[str, Any] | None:
         return await self.exchange(
             "GET",
             f"{self.fleet_url}/internal/v1/cars/{car_id}/rental-terms",
@@ -69,9 +72,10 @@ class RentalUpstreams:
             FinishCheck,
             body={"position": telemetry["position"]},
         )
-        if not zone["allowed"]:
+        if zone is None or not zone["allowed"]:
             raise ApiError("outside_finish_zone")
-        return zone["zone_id"]
+        zone_id: UUID = zone["zone_id"]
+        return zone_id
 
     async def exchange(
         self,
@@ -81,13 +85,13 @@ class RentalUpstreams:
         request_id: UUID,
         schema: type[BaseModel],
         *,
-        body: dict | None = None,
+        body: dict[str, Any] | None = None,
         not_found: bool = False,
-    ) -> dict | None:
+    ) -> dict[str, Any] | None:
         headers = {"Authorization": f"Bearer {token}", "X-Request-ID": str(request_id)}
         try:
             response = await self.http.request(method, url, headers=headers, json=body)
-            if not_found and response.status_code == 404:
+            if not_found and response.status_code == httpx.codes.NOT_FOUND:
                 return None
             response.raise_for_status()
             return schema.model_validate_json(response.content).model_dump()
@@ -96,13 +100,13 @@ class RentalUpstreams:
 
 
 class RentalBroker:
-    def __init__(self, url: str):
+    def __init__(self, url: str) -> None:
         self.url = url
-        self.client = None
+        self.client: Client | None = None
         self.connect_lock = asyncio.Lock()
         self.stream_ready = False
 
-    async def get_client(self):
+    async def get_client(self) -> Client:
         async with self.connect_lock:
             if self.client is None or self.client.is_closed:
                 self.client = await connect_broker("rental", self.url)
@@ -114,7 +118,7 @@ class RentalBroker:
         if self.client is not None:
             await self.client.close()
 
-    async def confirm(self, attempt: Attempt) -> dict:
+    async def confirm(self, attempt: Attempt) -> dict[str, Any]:
         deadline = attempt.deadline
         limit = asyncio.get_running_loop().time() + seconds_until(deadline)
         try:
@@ -130,7 +134,7 @@ class RentalBroker:
                     headers={DEADLINE_HEADER: utc_json(deadline)},
                 )
                 confirmation = Confirmation.model_validate_json(
-                    message.data
+                    message.data,
                 ).model_dump(mode="json")
                 if (
                     all(
@@ -145,7 +149,7 @@ class RentalBroker:
         await asyncio.sleep(max(0, seconds_until(deadline)))
         raise ApiError("vehicle_timeout")
 
-    async def jetstream(self):
+    async def jetstream(self) -> JetStreamContext:
         client = await self.get_client()
         js = client.jetstream(timeout=1)
         if not self.stream_ready:
@@ -162,7 +166,7 @@ class RentalBroker:
             self.stream_ready = True
         return js
 
-    async def publish(self, event_id: UUID, subject: str, body: dict) -> None:
+    async def publish(self, event_id: UUID, subject: str, body: dict[str, Any]) -> None:
         js = await self.jetstream()
         try:
             await js.publish(
@@ -177,7 +181,7 @@ class RentalBroker:
 
 
 class RedisBookingExpiry:
-    def __init__(self, redis: Redis):
+    def __init__(self, redis: "ExpiryStore") -> None:
         self.redis = redis
 
     async def schedule(self, booking_id: str, expires_at: str) -> None:
@@ -187,3 +191,7 @@ class RedisBookingExpiry:
                 await self.redis.set(BOOKING_KEY + booking_id, "1", px=ttl)
             except RedisError as error:
                 LOGGER.warning("rental Redis expiry key: %s", error)
+
+
+class ExpiryStore(Protocol):
+    def set(self, key: str, value: str, /, *, px: int) -> Awaitable[object]: ...

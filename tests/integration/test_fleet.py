@@ -1,13 +1,13 @@
 import os
+from collections.abc import Iterator
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
-import psycopg
 import pytest
-from test_auth_gateway import bearer, error
-from test_auth_gateway import driver as driver
-from test_auth_gateway import edge as edge
-from test_auth_gateway import operator as operator
+from psycopg import Connection
+
+from tests.integration.test_auth_gateway import bearer, error
 
 CENTER = {"lat": 55.7558, "lon": 37.6173}
 ECONOMY = {
@@ -17,10 +17,15 @@ ECONOMY = {
 }
 
 
-def test_seeded_car_and_zones_are_visible_through_nginx(edge, driver):
+def test_seeded_car_and_zones_are_visible_through_nginx(
+    edge: httpx.Client,
+    driver: tuple[dict[str, Any], dict[str, str]],
+) -> None:
     _, headers = driver
     response = edge.get(
-        "/cars/nearby", headers=headers, params={**CENTER, "radius_m": 100}
+        "/cars/nearby",
+        headers=headers,
+        params={**CENTER, "radius_m": 100},
     )
     (car,) = response.raise_for_status().json()["items"]
     assert (car["plate"], car["model"], car["position"]) == (
@@ -29,7 +34,7 @@ def test_seeded_car_and_zones_are_visible_through_nginx(edge, driver):
         CENTER,
     )
     assert car["distance_m"] == 0
-    assert UUID(car["tariff"]["tariff_id"])
+    assert str(UUID(car["tariff"]["tariff_id"])) == car["tariff"]["tariff_id"]
     assert {key: car["tariff"][key] for key in ECONOMY} == ECONOMY
     zones = edge.get("/zones", headers=headers).raise_for_status().json()["items"]
     assert {zone["name"] for zone in zones} == {"Центр", "Шереметьево"}
@@ -45,7 +50,11 @@ def test_seeded_car_and_zones_are_visible_through_nginx(edge, driver):
     assert center["district"] == "Центральный"
 
 
-def test_nearby_filters_and_sorts_by_geodesic_distance(edge, driver, fleet_db):
+def test_nearby_filters_and_sorts_by_geodesic_distance(
+    edge: httpx.Client,
+    driver: tuple[dict[str, Any], dict[str, str]],
+    fleet_db: Connection[tuple[Any, ...]],
+) -> None:
     _, headers = driver
     ids = sorted(uuid4() for _ in range(6))
     near, first, second, far, disabled, occupied = ids
@@ -60,7 +69,8 @@ def test_nearby_filters_and_sorts_by_geodesic_distance(edge, driver, fleet_db):
         ):
             fleet_db.execute(
                 """
-                INSERT INTO cars (car_id, plate, model, tariff_id, position, enabled, occupied)
+                INSERT INTO cars (car_id, plate, model, tariff_id, position, enabled,
+                    occupied)
                 SELECT %s, %s, 'Тест', tariff_id, ST_Point(%s, 54.0, 4326), %s, %s
                 FROM tariffs WHERE name = 'Эконом'
                 """,
@@ -77,20 +87,28 @@ def test_nearby_filters_and_sorts_by_geodesic_distance(edge, driver, fleet_db):
         )
         assert [car["car_id"] for car in cars] == [str(first), str(second), str(near)]
         assert [car["distance_m"] for car in cars] == pytest.approx(
-            [0, 0, 65.6], abs=0.2
+            [0, 0, 65.6],
+            abs=0.2,
         )
     finally:
         fleet_db.execute("DELETE FROM cars WHERE car_id = ANY(%s)", (ids,))
 
 
 @pytest.mark.parametrize(
-    "params", [{"lat": "nan"}, {"lon": 180.1}, {"radius_m": 10001}]
+    "params",
+    [{"lat": "nan"}, {"lon": 180.1}, {"radius_m": 10001}],
 )
-def test_nearby_validates_search_coordinates_and_radius(edge, driver, params):
+def test_nearby_validates_search_coordinates_and_radius(
+    edge: httpx.Client,
+    driver: tuple[dict[str, Any], dict[str, str]],
+    params: dict[str, Any],
+) -> None:
     _, headers = driver
     error(
         edge.get(
-            "/cars/nearby", headers=headers, params={**CENTER, "radius_m": 1} | params
+            "/cars/nearby",
+            headers=headers,
+            params={**CENTER, "radius_m": 1} | params,
         ),
         422,
         "validation_error",
@@ -98,8 +116,12 @@ def test_nearby_validates_search_coordinates_and_radius(edge, driver, params):
 
 
 def test_operator_upserts_tariff_and_car_and_preserves_telemetry(
-    edge, driver, operator, fleet, fleet_db
-):
+    edge: httpx.Client,
+    driver: tuple[dict[str, Any], dict[str, str]],
+    operator: dict[str, str],
+    fleet: httpx.Client,
+    fleet_db: Connection[tuple[Any, ...]],
+) -> None:
     _, client = driver
     car_id, tariff_id = uuid4(), uuid4()
     tariff_path = f"/operator/tariffs/{tariff_id}"
@@ -127,6 +149,15 @@ def test_operator_upserts_tariff_and_car_and_preserves_telemetry(
             422,
             "validation_error",
         )
+        error(
+            edge.put(
+                tariff_path,
+                headers=operator,
+                json=tariff | {"drive_kopecks_per_min": 2**63},
+            ),
+            422,
+            "validation_error",
+        )
         created_tariff = edge.put(tariff_path, headers=operator, json=tariff)
         assert created_tariff.status_code == 201
         assert created_tariff.json() == tariff | {"tariff_id": str(tariff_id)}
@@ -136,7 +167,9 @@ def test_operator_upserts_tariff_and_car_and_preserves_telemetry(
 
         error(
             edge.put(
-                car_path, headers=operator, json=car | {"tariff_id": str(uuid4())}
+                car_path,
+                headers=operator,
+                json=car | {"tariff_id": str(uuid4())},
             ),
             404,
             "not_found",
@@ -159,7 +192,9 @@ def test_operator_upserts_tariff_and_car_and_preserves_telemetry(
         )
 
         move = edge.put(
-            car_path, headers=operator, json=car | {"position": {"lat": 55, "lon": 38}}
+            car_path,
+            headers=operator,
+            json=car | {"position": {"lat": 55, "lon": 38}},
         )
         assert move.status_code == 200
         assert move.json()["position"] == {"lat": 55, "lon": 38}
@@ -215,14 +250,18 @@ def test_operator_upserts_tariff_and_car_and_preserves_telemetry(
 
 
 def test_zone_editing_and_inclusive_finish_check(
-    edge, driver, operator, fleet, fleet_db
-):
+    edge: httpx.Client,
+    driver: tuple[dict[str, Any], dict[str, str]],
+    operator: dict[str, str],
+    fleet: httpx.Client,
+    fleet_db: Connection[tuple[Any, ...]],
+) -> None:
     _, headers = driver
     listed = edge.get("/zones", headers=headers).raise_for_status().json()["items"]
     center = next(zone for zone in listed if zone["name"] == "Центр")
     path = "/internal/v1/zones/finish-check"
 
-    def check(position, expected):
+    def check(position: dict[str, Any], expected: str | None) -> None:
         sender = rental()
         response = fleet.post(path, headers=sender, json={"position": position})
         assert response.headers["X-Request-ID"] == sender["X-Request-ID"]
@@ -252,14 +291,18 @@ def test_zone_editing_and_inclusive_finish_check(
         )
         error(
             edge.put(
-                zone_path, headers=operator, json=zone | {"polygon": [a, c, b, d, a]}
+                zone_path,
+                headers=operator,
+                json=zone | {"polygon": [a, c, b, d, a]},
             ),
             422,
             "validation_error",
         )
         error(
             edge.put(
-                zone_path, headers=operator, json=zone | {"polygon": [a, b, c, d]}
+                zone_path,
+                headers=operator,
+                json=zone | {"polygon": [a, b, c, d]},
             ),
             422,
             "validation_error",
@@ -281,7 +324,8 @@ def test_zone_editing_and_inclusive_finish_check(
         )
         check(CENTER, center["zone_id"])
         fleet_db.execute(
-            "UPDATE zones SET district = %s WHERE zone_id = %s", (" ", zone_id)
+            "UPDATE zones SET district = %s WHERE zone_id = %s",
+            (" ", zone_id),
         )
         stored_zones = (
             edge.get("/operator/zones", headers=operator)
@@ -300,7 +344,9 @@ def test_zone_editing_and_inclusive_finish_check(
         fleet_db.execute("DELETE FROM zones WHERE zone_id = %s", (zone_id,))
 
 
-def test_fleet_requires_the_token_and_role_for_each_audience(fleet):
+def test_fleet_requires_the_token_and_role_for_each_audience(
+    fleet: httpx.Client,
+) -> None:
     gateway = bearer(os.environ["AUTH_GW_FLEET_TOKEN"]) | {
         "X-User-ID": str(uuid4()),
         "X-User-Role": "client",
@@ -309,28 +355,18 @@ def test_fleet_requires_the_token_and_role_for_each_audience(fleet):
     error(fleet.get("/zones", headers=rental()), 403, "forbidden")
     error(fleet.get("/operator/cars", headers=gateway), 403, "forbidden")
     denied = fleet.post(
-        "/internal/v1/zones/finish-check", headers=gateway, json={"position": CENTER}
+        "/internal/v1/zones/finish-check",
+        headers=gateway,
+        json={"position": CENTER},
     )
     error(denied, 403, "forbidden")
 
 
 @pytest.fixture
-def fleet():
+def fleet() -> Iterator[httpx.Client]:
     with httpx.Client(base_url="http://fleet:8000", timeout=5) as client:
         yield client
 
 
-@pytest.fixture
-def fleet_db():
-    with psycopg.connect(
-        host="postgres",
-        dbname="fleet",
-        user="fleet",
-        password=os.environ["POSTGRES_FLEET_PASSWORD"],
-        autocommit=True,
-    ) as connection:
-        yield connection
-
-
-def rental():
+def rental() -> dict[str, str]:
     return bearer(os.environ["RENTAL_FLEET_TOKEN"]) | {"X-Request-ID": str(uuid4())}

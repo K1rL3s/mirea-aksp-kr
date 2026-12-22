@@ -5,8 +5,7 @@ from collections.abc import Awaitable, Callable
 
 from nats.aio.client import Client
 from nats.aio.msg import Msg
-from nats.errors import Error as NatsError
-from nats.errors import TimeoutError as NatsTimeout
+from nats.errors import Error as NatsError, TimeoutError as NatsTimeout
 from nats.js.api import AckPolicy, ConsumerConfig, DeliverPolicy
 from nats.js.errors import NotFoundError
 
@@ -14,7 +13,7 @@ LOGGER = logging.getLogger("uvicorn.error")
 RENTAL_EVENTS_STREAM = "RENTAL_EVENTS"
 
 
-async def connect_broker(role: str, url: str = "nats://nats:4222"):
+async def connect_broker(role: str, url: str = "nats://nats:4222") -> Client:
     async def report_error(error: Exception) -> None:
         LOGGER.warning("%s NATS connection: %s", role, error)
 
@@ -27,7 +26,7 @@ async def connect_broker(role: str, url: str = "nats://nats:4222"):
                 password=os.environ[f"NATS_{role.upper()}_PASSWORD"],
                 inbox_prefix=f"_INBOX.{role}".encode(),
                 connect_timeout=1,
-                reconnect_time_wait=0.5,
+                reconnect_time_wait=0.5,  # type: ignore[arg-type]
                 max_reconnect_attempts=-1,
                 name=role,
                 error_cb=report_error,
@@ -39,7 +38,9 @@ async def connect_broker(role: str, url: str = "nats://nats:4222"):
 
 
 async def consume_rental_events(
-    client: Client, durable: str, receive: Callable[[Msg], Awaitable[None]]
+    client: Client,
+    durable: str,
+    receive: Callable[[Msg], Awaitable[None]],
 ) -> None:
     jetstream = client.jetstream(timeout=1)
     while True:
@@ -57,7 +58,8 @@ async def consume_rental_events(
                     ),
                 )
             consumer = await jetstream.pull_subscribe_bind(
-                consumer=durable, stream=RENTAL_EVENTS_STREAM
+                consumer=durable,
+                stream=RENTAL_EVENTS_STREAM,
             )
             try:
                 while client.is_connected:

@@ -1,17 +1,15 @@
+from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Connection, Engine, MappingResult, Row, RowMapping
 from sqlalchemy.exc import IntegrityError
 
 from .domain import COMMAND_BUDGET, ApiError, Attempt, Operation, Reply, fare, utc_json
 
-OPERATION_WHERE = """
-    user_id = %(user_id)s AND method = 'POST' AND path = %(path)s
-    AND idempotency_key = %(key)s
-"""
 TRIP_SELECT = """
     SELECT t.*, b.car_id, b.drive_kopecks_per_min, b.wait_kopecks_per_min,
            p.status AS payment_status
@@ -20,7 +18,7 @@ TRIP_SELECT = """
 
 
 class RentalStore:
-    def __init__(self, engine: Engine):
+    def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
     def replay(self, operation: Operation) -> Reply | None:
@@ -28,7 +26,10 @@ class RentalStore:
             return saved_reply(load_operation(db, operation))
 
     def book(
-        self, operation: Operation, car_id: UUID, terms: dict | None
+        self,
+        operation: Operation,
+        car_id: UUID,
+        terms: dict[str, Any] | None,
     ) -> tuple[Reply, bool]:
         while True:
             self.expire_related(operation.user_id, car_id, operation.request_id)
@@ -43,10 +44,15 @@ class RentalStore:
                     operation_values(operation),
                 )
                 if not reserved.rowcount:
-                    return saved_reply(load_operation(db, operation)), False
+                    saved = saved_reply(load_operation(db, operation))
+                    if saved is None:
+                        raise ApiError("idempotency_conflict")
+                    return saved, False
                 if not self.booking_can_proceed(db, operation.user_id, car_id, terms):
                     db.rollback()
                     continue
+                if terms is None:
+                    raise ApiError("car_unavailable")
                 booking = self.insert_booking(db, operation.user_id, car_id, terms)
                 if booking is None:
                     db.rollback()
@@ -66,7 +72,11 @@ class RentalStore:
                 return reply, True
 
     def booking_can_proceed(
-        self, db: Connection, user_id: UUID, car_id: UUID, terms: dict | None
+        self,
+        db: Connection,
+        user_id: UUID,
+        car_id: UUID,
+        terms: dict[str, Any] | None,
     ) -> bool:
         slots = query(
             db,
@@ -84,11 +94,17 @@ class RentalStore:
             return False
         if any(row.user_id == user_id for row in slots):
             raise ApiError("client_busy")
-        if slots or not terms or not terms["enabled"]:
+        if slots or (terms is not None and not terms["enabled"]):
             raise ApiError("car_unavailable")
         return True
 
-    def insert_booking(self, db: Connection, user_id: UUID, car_id: UUID, terms: dict):
+    def insert_booking(
+        self,
+        db: Connection,
+        user_id: UUID,
+        car_id: UUID,
+        terms: dict[str, Any],
+    ) -> RowMapping | None:
         booking_id = uuid4()
         now = db_now(db)
         result = query(
@@ -119,15 +135,20 @@ class RentalStore:
         )
         return result if slot.rowcount else None
 
-    def booking(self, user_id: UUID, booking_id: UUID, request_id: UUID) -> dict:
+    def booking(
+        self,
+        user_id: UUID,
+        booking_id: UUID,
+        request_id: UUID,
+    ) -> dict[str, Any]:
         with self.engine.begin() as db:
             booking = load_booking(db, user_id, booking_id)
             expire_booking(db, booking, db_now(db), request_id)
             return booking_json(booking)
 
-    def active(self, user_id: UUID, request_id: UUID) -> dict:
+    def active(self, user_id: UUID, request_id: UUID) -> dict[str, Any]:
         with self.engine.begin() as db:
-            booking = query(
+            current = query(
                 db,
                 """
                 SELECT b.* FROM bookings b JOIN active_rentals a USING (booking_id)
@@ -135,8 +156,8 @@ class RentalStore:
                 """,
                 user_id=user_id,
             ).one_or_none()
-            if booking:
-                booking = dict(booking)
+            if current:
+                booking = dict(current)
                 now = db_now(db)
                 expire_booking(db, booking, now, request_id)
                 if booking_is_active(booking, now):
@@ -197,7 +218,10 @@ class RentalStore:
                 expire_booking(db, dict(row), db_now(db), uuid4())
 
     def prepare_start(
-        self, operation: Operation, booking_id: UUID, deadline: datetime
+        self,
+        operation: Operation,
+        booking_id: UUID,
+        deadline: datetime,
     ) -> Attempt | Reply:
         with self.engine.begin() as db:
             booking = load_booking(db, operation.user_id, booking_id)
@@ -222,7 +246,10 @@ class RentalStore:
             )
 
     def complete_start(
-        self, operation: Operation, booking_id: UUID, confirmation: dict
+        self,
+        operation: Operation,
+        booking_id: UUID,
+        confirmation: dict[str, Any],
     ) -> Reply:
         with self.engine.begin() as db:
             booking = load_booking(db, operation.user_id, booking_id)
@@ -254,11 +281,11 @@ class RentalStore:
             emit(db, "trip.started", operation.request_id, now, trip, occupied=True)
             return reply
 
-    def trip(self, user_id: UUID, trip_id: UUID) -> dict:
+    def trip(self, user_id: UUID, trip_id: UUID) -> dict[str, Any]:
         with self.engine.connect() as db:
             return trip_json(load_trip(db, user_id, trip_id))
 
-    def history(self, user_id: UUID) -> dict:
+    def history(self, user_id: UUID) -> dict[str, Any]:
         with self.engine.connect() as db:
             trips = query(
                 db,
@@ -284,7 +311,8 @@ class RentalStore:
             close_segment(db, trip_id, segment["segment_no"], now)
             open_segment(db, trip_id, segment["segment_no"] + 1, target, now)
             db.exec_driver_sql(
-                "UPDATE trips SET status = %s WHERE trip_id = %s", (target, trip_id)
+                "UPDATE trips SET status = %s WHERE trip_id = %s",
+                (target, trip_id),
             )
             reply = Reply(200, trip_json(dict(trip) | {"status": target}))
             insert_operation(db, operation, reply=reply)
@@ -312,25 +340,38 @@ class RentalStore:
                 )
             require_no_command(db, operation.user_id, operation.path)
             if zone_id is None:
-                return trip["car_id"]
-            assert deadline is not None
+                car_id: UUID = trip["car_id"]
+                return car_id
+            if deadline is None:
+                raise ValueError("A finish command requires a deadline")
             return prepare_command(
-                db, operation, trip["car_id"], "lock", deadline, deadline, zone_id
+                db,
+                operation,
+                trip["car_id"],
+                "lock",
+                deadline,
+                deadline,
+                zone_id,
             )
 
     def complete_finish(
-        self, operation: Operation, trip_id: UUID, confirmation: dict
+        self,
+        operation: Operation,
+        trip_id: UUID,
+        confirmation: dict[str, Any],
     ) -> Reply:
         with self.engine.begin() as db:
             trip = load_trip(db, operation.user_id, trip_id, lock=True)
             previous = load_operation(db, operation)
             if (reply := saved_reply(previous)) is not None:
                 return reply
+            if previous is None:
+                raise ApiError("invalid_trip_state")
             now = db_now(db)
             segment = open_trip_segment(db, trip_id)
             confirmed_at = datetime.fromisoformat(confirmation["confirmed_at"])
             valid_until = datetime.fromisoformat(
-                previous["command_body"]["valid_until"]
+                previous["command_body"]["valid_until"],
             )
             if (
                 confirmation["result"] == "rejected"
@@ -341,7 +382,8 @@ class RentalStore:
             zone_id = previous["finish_zone_id"]
             close_segment(db, trip_id, segment["segment_no"], confirmed_at)
             segments = db.exec_driver_sql(
-                "SELECT mode, started_at, ended_at FROM trip_segments WHERE trip_id = %s",
+                "SELECT mode, started_at, ended_at FROM trip_segments WHERE trip_id = "
+                "%s",
                 (trip_id,),
             ).all()
             total = fare(
@@ -357,7 +399,8 @@ class RentalStore:
                 (confirmed_at, total, zone_id, trip_id),
             )
             db.exec_driver_sql(
-                "INSERT INTO payments (trip_id, status, amount_kopecks) VALUES (%s, 'pending', %s)",
+                "INSERT INTO payments (trip_id, status, amount_kopecks) VALUES (%s, "
+                "'pending', %s)",
                 (trip_id, total),
             )
             delete_slot(db, trip["booking_id"])
@@ -377,7 +420,13 @@ class RentalStore:
             )
             return reply
 
-    def pay(self, request_id: UUID, event_id: UUID, trip_id: UUID, amount: int) -> dict:
+    def pay(
+        self,
+        request_id: UUID,
+        event_id: UUID,
+        trip_id: UUID,
+        amount: int,
+    ) -> dict[str, Any]:
         try:
             with self.engine.begin() as db:
                 payment = query(
@@ -394,7 +443,8 @@ class RentalStore:
                 now = db_now(db)
                 db.exec_driver_sql(
                     """
-                    UPDATE payments SET status = 'paid', payment_event_id = %s, paid_at = %s
+                    UPDATE payments SET status = 'paid', payment_event_id = %s, paid_at
+                        = %s
                     WHERE trip_id = %s
                     """,
                     (event_id, now, trip_id),
@@ -418,13 +468,14 @@ class RentalStore:
                     raise
         return {"status": "ok"}
 
-    def unpublished(self):
+    def unpublished(self) -> Sequence[Row[UUID, str, dict[str, Any]]]:
         with self.engine.connect() as db:
             return db.exec_driver_sql(
                 """
-                SELECT event_id, subject, body FROM outbox_events WHERE published_at IS NULL
+                SELECT event_id, subject, body FROM outbox_events WHERE published_at IS
+                    NULL
                 ORDER BY occurred_at, event_id LIMIT 50
-                """
+                """,
             ).all()
 
     def published(self, event_id: UUID) -> None:
@@ -448,15 +499,16 @@ class RentalStore:
         return bookings, trips
 
 
-def query(db: Connection, sql: str, **values):
+def query(db: Connection, sql: str, **values: object) -> MappingResult:
     return db.exec_driver_sql(sql, values).mappings()
 
 
 def db_now(db: Connection) -> datetime:
-    return db.exec_driver_sql("SELECT clock_timestamp()").scalar_one()
+    now: datetime = db.exec_driver_sql("SELECT clock_timestamp()").scalar_one()
+    return now
 
 
-def operation_values(operation: Operation) -> dict:
+def operation_values(operation: Operation) -> dict[str, Any]:
     return {
         "user_id": operation.user_id,
         "path": operation.path,
@@ -465,10 +517,14 @@ def operation_values(operation: Operation) -> dict:
     }
 
 
-def load_operation(db: Connection, operation: Operation):
+def load_operation(db: Connection, operation: Operation) -> RowMapping | None:
     row = query(
         db,
-        "SELECT * FROM request_operations WHERE " + OPERATION_WHERE,
+        """
+        SELECT * FROM request_operations
+        WHERE user_id = %(user_id)s AND method = 'POST' AND path = %(path)s
+          AND idempotency_key = %(key)s
+        """,
         **operation_values(operation),
     ).one_or_none()
     if row and row["request_body"] != operation.body:
@@ -476,7 +532,7 @@ def load_operation(db: Connection, operation: Operation):
     return row
 
 
-def saved_reply(row) -> Reply | None:
+def saved_reply(row: RowMapping | None) -> Reply | None:
     if row and row["response_status"] is not None:
         return Reply(row["response_status"], row["response_body"])
     return None
@@ -485,10 +541,11 @@ def saved_reply(row) -> Reply | None:
 def record_reply(db: Connection, operation: Operation, reply: Reply) -> None:
     db.exec_driver_sql(
         """
-        UPDATE request_operations SET response_status = %(status)s, response_body = %(response)s
-        WHERE
-        """
-        + OPERATION_WHERE,
+        UPDATE request_operations
+        SET response_status = %(status)s, response_body = %(response)s
+        WHERE user_id = %(user_id)s AND method = 'POST' AND path = %(path)s
+          AND idempotency_key = %(key)s
+        """,
         operation_values(operation)
         | {"status": reply.status, "response": Jsonb(reply.body)},
     )
@@ -499,7 +556,7 @@ def insert_operation(
     operation: Operation,
     *,
     reply: Reply | None = None,
-    command: dict | None = None,
+    command: dict[str, Any] | None = None,
     zone_id: UUID | None = None,
 ) -> None:
     db.exec_driver_sql(
@@ -566,10 +623,11 @@ def reject_command(db: Connection, operation: Operation) -> Reply:
     return reply
 
 
-def load_booking(db: Connection, user_id: UUID, booking_id: UUID) -> dict:
+def load_booking(db: Connection, user_id: UUID, booking_id: UUID) -> dict[str, Any]:
     row = query(
         db,
-        "SELECT * FROM bookings WHERE booking_id = %(booking_id)s AND user_id = %(user_id)s FOR UPDATE",
+        "SELECT * FROM bookings WHERE booking_id = %(booking_id)s AND user_id = "
+        "%(user_id)s FOR UPDATE",
         user_id=user_id,
         booking_id=booking_id,
     ).one_or_none()
@@ -578,7 +636,7 @@ def load_booking(db: Connection, user_id: UUID, booking_id: UUID) -> dict:
     return dict(row)
 
 
-def booking_json(booking) -> dict:
+def booking_json(booking: RowMapping | dict[str, Any]) -> dict[str, Any]:
     return {
         "booking_id": str(booking["booking_id"]),
         "car_id": str(booking["car_id"]),
@@ -589,14 +647,21 @@ def booking_json(booking) -> dict:
 
 
 def expire_booking(
-    db: Connection, booking: dict, now: datetime, request_id: UUID
+    db: Connection,
+    booking: dict[str, Any],
+    now: datetime,
+    request_id: UUID,
 ) -> None:
     if booking["status"] == "active" and now >= booking["expires_at"]:
         release_booking(db, booking, "expired", now, request_id)
 
 
 def release_booking(
-    db: Connection, booking: dict, status: str, now: datetime, request_id: UUID
+    db: Connection,
+    booking: dict[str, Any],
+    status: str,
+    now: datetime,
+    request_id: UUID,
 ) -> None:
     booking["status"] = status
     db.exec_driver_sql(
@@ -609,11 +674,18 @@ def release_booking(
 
 def delete_slot(db: Connection, booking_id: UUID) -> None:
     db.exec_driver_sql(
-        "DELETE FROM active_rentals WHERE booking_id = %s", (booking_id,)
+        "DELETE FROM active_rentals WHERE booking_id = %s",
+        (booking_id,),
     )
 
 
-def load_trip(db: Connection, user_id: UUID, trip_id: UUID, *, lock: bool = False):
+def load_trip(
+    db: Connection,
+    user_id: UUID,
+    trip_id: UUID,
+    *,
+    lock: bool = False,
+) -> RowMapping:
     sql = TRIP_SELECT + " WHERE t.trip_id = %(trip_id)s AND b.user_id = %(user_id)s"
     if lock:
         sql += " FOR UPDATE OF t"
@@ -623,7 +695,7 @@ def load_trip(db: Connection, user_id: UUID, trip_id: UUID, *, lock: bool = Fals
     return row
 
 
-def trip_json(trip) -> dict:
+def trip_json(trip: RowMapping | dict[str, Any]) -> dict[str, Any]:
     total = trip["total_kopecks"]
     return {
         "trip_id": str(trip["trip_id"]),
@@ -637,7 +709,7 @@ def trip_json(trip) -> dict:
     }
 
 
-def open_trip_segment(db: Connection, trip_id: UUID):
+def open_trip_segment(db: Connection, trip_id: UUID) -> RowMapping:
     return query(
         db,
         "SELECT * FROM trip_segments WHERE trip_id = %(trip_id)s AND ended_at IS NULL",
@@ -646,7 +718,10 @@ def open_trip_segment(db: Connection, trip_id: UUID):
 
 
 def close_segment(
-    db: Connection, trip_id: UUID, segment_no: int, now: datetime
+    db: Connection,
+    trip_id: UUID,
+    segment_no: int,
+    now: datetime,
 ) -> None:
     db.exec_driver_sql(
         "UPDATE trip_segments SET ended_at = %s WHERE trip_id = %s AND segment_no = %s",
@@ -655,20 +730,29 @@ def close_segment(
 
 
 def open_segment(
-    db: Connection, trip_id: UUID, segment_no: int, mode: str, now: datetime
+    db: Connection,
+    trip_id: UUID,
+    segment_no: int,
+    mode: str,
+    now: datetime,
 ) -> None:
     db.exec_driver_sql(
-        "INSERT INTO trip_segments (trip_id, segment_no, mode, started_at) VALUES (%s, %s, %s, %s)",
+        "INSERT INTO trip_segments (trip_id, segment_no, mode, started_at) VALUES "
+        "(%s, %s, %s, %s)",
         (trip_id, segment_no, mode, now),
     )
 
 
 def payment_replayed(
-    db: Connection, event_id: UUID, trip_id: UUID, amount: int
+    db: Connection,
+    event_id: UUID,
+    trip_id: UUID,
+    amount: int,
 ) -> bool:
     previous = query(
         db,
-        "SELECT trip_id, amount_kopecks FROM payments WHERE payment_event_id = %(event_id)s",
+        "SELECT trip_id, amount_kopecks FROM payments WHERE payment_event_id = "
+        "%(event_id)s",
         event_id=event_id,
     ).one_or_none()
     if previous and (
@@ -683,10 +767,10 @@ def emit(
     topic: str,
     request_id: UUID,
     now: datetime,
-    resource,
+    resource: RowMapping | dict[str, UUID],
     *,
     occupied: bool | None = None,
-    **data,
+    **data: object,
 ) -> None:
     for key in ("booking_id", "car_id", "trip_id"):
         if key in resource:
@@ -695,7 +779,8 @@ def emit(
         version = db.exec_driver_sql(
             """
             INSERT INTO car_versions (car_id, car_version) VALUES (%s, 1)
-            ON CONFLICT (car_id) DO UPDATE SET car_version = car_versions.car_version + 1
+            ON CONFLICT (car_id) DO UPDATE SET car_version = car_versions.car_version +
+                1
             RETURNING car_version
             """,
             (resource["car_id"],),
@@ -709,13 +794,14 @@ def emit(
         "data": data,
     }
     db.exec_driver_sql(
-        "INSERT INTO outbox_events (event_id, subject, body, occurred_at) VALUES (%s, %s, %s, %s)",
+        "INSERT INTO outbox_events (event_id, subject, body, occurred_at) VALUES (%s, "
+        "%s, %s, %s)",
         (event_id, f"rental.v1.{topic}", Jsonb(body), now),
     )
 
 
-def booking_is_active(booking: dict, now: datetime) -> bool:
-    return (
+def booking_is_active(booking: dict[str, Any], now: datetime) -> bool:
+    return bool(
         booking["status"] == "active"
-        and booking["created_at"] <= now < booking["expires_at"]
+        and booking["created_at"] <= now < booking["expires_at"],
     )

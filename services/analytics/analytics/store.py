@@ -2,9 +2,9 @@ from typing import Annotated, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, TextClause, text
 
-Kopecks = Annotated[int, Field(strict=True, ge=0)]
+Kopecks = Annotated[int, Field(strict=True, ge=0, lt=2**63)]
 
 
 class RentalEvent(BaseModel):
@@ -42,7 +42,7 @@ class PaymentFact(BaseModel):
     amount_kopecks: Kopecks
 
 
-FACTS = {
+FACTS: dict[str, tuple[type[BaseModel], TextClause]] = {
     "rental.v1.booking.created": (
         BookingFact,
         text("""
@@ -55,15 +55,18 @@ FACTS = {
         TripFact,
         text("""
             INSERT INTO trip_facts
-                (trip_id, booking_id, car_id, started_at, ended_at, finish_zone_id, total_kopecks)
-            VALUES (:trip_id, :booking_id, :car_id, :started_at, :ended_at, :finish_zone_id, :total_kopecks)
+                (trip_id, booking_id, car_id, started_at, ended_at, finish_zone_id,
+                    total_kopecks)
+            VALUES (:trip_id, :booking_id, :car_id, :started_at, :ended_at,
+                :finish_zone_id, :total_kopecks)
             ON CONFLICT DO NOTHING
         """),
     ),
     "rental.v1.payment.succeeded": (
         PaymentFact,
         text("""
-            INSERT INTO payment_facts (trip_id, payment_event_id, paid_at, amount_kopecks)
+            INSERT INTO payment_facts (trip_id, payment_event_id, paid_at,
+                amount_kopecks)
             VALUES (:trip_id, :payment_event_id, :occurred_at, :amount_kopecks)
             ON CONFLICT DO NOTHING
         """),
@@ -72,14 +75,12 @@ FACTS = {
 
 
 class PostgresAnalytics:
-    def __init__(self, engine: Engine):
+    def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
     def project(self, subject: str, event: RentalEvent) -> bool:
         fact = FACTS.get(subject)
-        if fact:
-            model, insert = fact
-            fields = model.model_validate(event.data).model_dump()
+        fields = fact[0].model_validate(event.data).model_dump() if fact else None
         with self.engine.begin() as connection:
             recorded = connection.execute(
                 text("""
@@ -90,8 +91,8 @@ class PostgresAnalytics:
             ).scalar_one_or_none()
             if recorded is None:
                 return False
-            if fact:
-                connection.execute(insert, fields | {"occurred_at": event.occurred_at})
+            if fact and fields is not None:
+                connection.execute(fact[1], fields | {"occurred_at": event.occurred_at})
         return True
 
     def check(self) -> None:

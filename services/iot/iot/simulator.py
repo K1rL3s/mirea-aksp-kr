@@ -26,7 +26,7 @@ ROUTE = ((55.7558, 37.6173), (55.7564, 37.6191), (55.7556, 37.6200), (55.7551, 3
 
 
 class Simulator:
-    def __init__(self, nats: Client, store: RedisTelematics):
+    def __init__(self, nats: Client, store: RedisTelematics) -> None:
         self.nats = nats
         self.store = store
 
@@ -73,7 +73,9 @@ class Simulator:
                 confirmation = await self.store.execute(command, deadline)
             else:
                 confirmation = Confirmation.for_command(
-                    command, datetime.now(UTC), "device_rejected"
+                    command,
+                    datetime.now(UTC),
+                    "device_rejected",
                 )
             if confirmation is not None:
                 await message.respond(confirmation.model_dump_json().encode())

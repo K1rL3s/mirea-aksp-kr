@@ -1,6 +1,8 @@
 import asyncio
 import json
 import os
+import sys
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from hmac import compare_digest
@@ -22,6 +24,7 @@ from prometheus_client import (
 )
 from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse
 
 from services.api_docs import build_error_response, error_responses
@@ -41,18 +44,19 @@ ERRORS = {
     "dependency_unavailable": (503, "Необходимая зависимость недоступна"),
 }
 Bearer = Annotated[
-    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+    HTTPAuthorizationCredentials | None,
+    Depends(HTTPBearer(auto_error=False)),
 ]
 
 
 class ApiError(Exception):
-    def __init__(self, code: str):
+    def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(code)
 
 
 class Permissions:
-    def __init__(self, gateway_token: str, rental_token: str):
+    def __init__(self, gateway_token: str, rental_token: str) -> None:
         if not gateway_token or not rental_token or gateway_token == rental_token:
             raise ValueError("IoT senders must have distinct service tokens")
         self.gateway_token = gateway_token.encode()
@@ -71,7 +75,10 @@ class Permissions:
         self.require_sender(bearer, self.rental_token, self.gateway_token)
 
     def require_sender(
-        self, bearer: HTTPAuthorizationCredentials | None, expected: bytes, other: bytes
+        self,
+        bearer: HTTPAuthorizationCredentials | None,
+        expected: bytes,
+        other: bytes,
     ) -> None:
         if bearer is None:
             raise ApiError("unauthorized")
@@ -79,14 +86,15 @@ class Permissions:
         if compare_digest(presented, expected):
             return
         raise ApiError(
-            "forbidden" if compare_digest(presented, other) else "unauthorized"
+            "forbidden" if compare_digest(presented, other) else "unauthorized",
         )
 
 
-def create_app() -> FastAPI:
+def create_app() -> FastAPI:  # noqa: C901, PLR0915
     store = RedisTelematics()
     permissions = Permissions(
-        os.environ["AUTH_GW_IOT_TOKEN"], os.environ["RENTAL_IOT_TOKEN"]
+        os.environ["AUTH_GW_IOT_TOKEN"],
+        os.environ["RENTAL_IOT_TOKEN"],
     )
     registry = CollectorRegistry()
     accepted = Counter(
@@ -108,7 +116,7 @@ def create_app() -> FastAPI:
     )
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         try:
             async with (
                 await connect_broker("iot") as nats,
@@ -121,10 +129,14 @@ def create_app() -> FastAPI:
                     group.create_task(messages.command(message))
 
                 await nats.subscribe(
-                    RAW_TOPIC, queue="iot-telemetry-v1", cb=messages.sample
+                    RAW_TOPIC,
+                    queue="iot-telemetry-v1",
+                    cb=messages.sample,
                 )
                 commands = await nats.subscribe(
-                    COMMAND_TOPIC, queue="iot-commands-v1", cb=dispatch
+                    COMMAND_TOPIC,
+                    queue="iot-commands-v1",
+                    cb=dispatch,
                 )
                 await nats.flush()
                 try:
@@ -137,7 +149,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Телематика каршеринга",
         description=(
-            "HTTP отдаёт замеры. Телеметрия и команды устройства передаются через NATS. "
+            "HTTP отдаёт замеры. Телеметрия и команды устройства передаются через "
+            "NATS. "
             "Шлюз передаёт свой сервисный токен, X-User-ID и роль operator."
         ),
         responses=error_responses(
@@ -153,7 +166,7 @@ def create_app() -> FastAPI:
     )
 
     @app.middleware("http")
-    async def observe(request: Request, call_next):
+    async def observe(request: Request, call_next: RequestResponseEndpoint) -> Response:
         try:
             request_id = str(UUID(request.headers.get("X-Request-ID", "")))
         except ValueError:
@@ -174,7 +187,7 @@ def create_app() -> FastAPI:
                 method = "GET" if request.method == "GET" else "other"
                 requests.labels(method, route, status).inc()
                 duration.labels(method, route).observe(elapsed)
-                print(
+                sys.stdout.write(
                     json.dumps(
                         {
                             "service": "iot",
@@ -183,21 +196,25 @@ def create_app() -> FastAPI:
                             "route": route,
                             "status": status,
                             "duration_ms": round(elapsed * 1000, 2),
-                        }
-                    ),
-                    flush=True,
+                        },
+                    )
+                    + "\n"
                 )
+                sys.stdout.flush()
 
     @app.exception_handler(ApiError)
-    async def handle_api_error(request: Request, error: ApiError):
+    async def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
         return error_response(request, error.code)
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation_error(request: Request, error: RequestValidationError):
+    async def handle_validation_error(
+        request: Request,
+        _error: RequestValidationError,
+    ) -> JSONResponse:
         return error_response(request, "validation_error")
 
     @app.exception_handler(HTTPException)
-    async def handle_http_error(request: Request, error: HTTPException):
+    async def handle_http_error(request: Request, error: HTTPException) -> JSONResponse:
         code = {404: "not_found", 405: "method_not_allowed"}.get(error.status_code)
         if code is not None:
             return error_response(request, code, error.headers)
@@ -205,17 +222,20 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RedisError)
     @app.exception_handler(NatsError)
-    async def handle_dependency_error(request: Request, error):
+    async def handle_dependency_error(
+        request: Request,
+        _error: Exception,
+    ) -> JSONResponse:
         return error_response(request, "dependency_unavailable")
 
     @app.get("/health", include_in_schema=False)
-    async def health():
+    async def health() -> dict[str, str]:
         if not app.state.nats.is_connected or not await store.redis.ping():
             raise ApiError("dependency_unavailable")
         return {"status": "ok"}
 
     @app.get("/metrics", include_in_schema=False)
-    def metrics():
+    def metrics() -> Response:
         return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.get(
@@ -235,13 +255,16 @@ def create_app() -> FastAPI:
         "/internal/v1/cars/{car_id}/telemetry",
         tags=["Для сервиса аренды"],
         summary="Получить актуальный замер автомобиля",
-        description="Вызов от сервиса аренды требует его токен. Допустимый возраст замера составляет 15 секунд.",
+        description=(
+            "Вызов от сервиса аренды требует его токен. Допустимый возраст замера "
+            "составляет 15 секунд."
+        ),
         dependencies=[Depends(permissions.from_rental)],
     )
     async def rental_telemetry(car_id: UUID) -> Telemetry:
         telemetry = await store.latest(car_id)
         if telemetry is None or datetime.now(UTC) - telemetry.observed_at > timedelta(
-            seconds=15
+            seconds=15,
         ):
             raise ApiError("telemetry_unavailable")
         return telemetry
@@ -250,6 +273,8 @@ def create_app() -> FastAPI:
 
 
 def error_response(
-    request: Request, code: str, headers: dict[str, str] | None = None
+    request: Request,
+    code: str,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     return build_error_response(request, ERRORS, code, headers)

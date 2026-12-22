@@ -23,7 +23,7 @@ from .store import RedisTelematics
 
 
 class IoTMessages:
-    def __init__(self, nats: Client, store: RedisTelematics, accepted: Counter):
+    def __init__(self, nats: Client, store: RedisTelematics, accepted: Counter) -> None:
         self.nats = nats
         self.store = store
         self.accepted = accepted
