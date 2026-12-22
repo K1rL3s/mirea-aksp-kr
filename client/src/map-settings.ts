@@ -1,11 +1,35 @@
 export const basemaps = [
-  { id: 'light', label: 'Светлая', vector: true, style: 'positron' },
-  { id: 'bright', label: 'Яркая', vector: true, style: 'bright' },
-  { id: 'liberty', label: 'Объёмная', vector: true, style: 'liberty' },
-  { id: 'grey', label: 'Тёмно-серая', vector: true, style: 'dark' },
-  { id: 'dark', label: 'Чёрная', vector: true, style: 'dark' },
-  { id: 'fiord', label: 'Ночная синяя', vector: true, style: 'fiord' },
-  { id: 'osm', label: 'OSM классическая', vector: false, style: '' },
+  {
+    id: 'light',
+    label: 'Светлая',
+    vector: true,
+    style: 'positron',
+    swatch: ['#f4f3ef', '#cfd6dd'],
+  },
+  { id: 'bright', label: 'Яркая', vector: true, style: 'bright', swatch: ['#f8f4e8', '#8fc1e8'] },
+  {
+    id: 'liberty',
+    label: 'Объёмная',
+    vector: true,
+    style: 'liberty',
+    swatch: ['#efe9e1', '#e0cfb8'],
+  },
+  { id: 'grey', label: 'Тёмно-серая', vector: true, style: 'dark', swatch: ['#16191d', '#2f353e'] },
+  { id: 'dark', label: 'Чёрная', vector: true, style: 'dark', swatch: ['#1c1f24', '#3a3f47'] },
+  {
+    id: 'fiord',
+    label: 'Ночная синяя',
+    vector: true,
+    style: 'fiord',
+    swatch: ['#2b3a4f', '#4d6a8a'],
+  },
+  {
+    id: 'osm',
+    label: 'OSM классическая',
+    vector: false,
+    style: '',
+    swatch: ['#f2efe9', '#aad3df'],
+  },
 ] as const
 
 export type BasemapId = (typeof basemaps)[number]['id']

@@ -1,5 +1,6 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import {
+  AttributionControl,
   GPUInitializationError,
   Map,
   setWorkerUrl,
@@ -22,6 +23,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 setWorkerUrl(workerUrl)
 
 const settingsKey = 'carsharing.map.settings'
+const choices = [
+  { id: 'auto', label: 'Как тема', swatch: ['#f4f3ef', '#16191d'] },
+  ...basemaps,
+] as const
 const blank: StyleSpecification = {
   version: 8,
   sources: {},
@@ -118,7 +123,7 @@ export default function RentalMap({
         pitchWithRotate: false,
         touchPitch: false,
         scrollZoom: false,
-        attributionControl: { compact: true },
+        attributionControl: false,
       })
     } catch (error) {
       if (!(error instanceof GPUInitializationError)) throw error
@@ -127,16 +132,17 @@ export default function RentalMap({
       return () => cancelAnimationFrame(frame)
     }
 
+    view.addControl(new AttributionControl({ compact: true }), 'bottom-left')
     instance.current = view
     const updatePadding = () => {
       const bounds = rentalPanel.current?.getBoundingClientRect()
       const height = element.clientHeight
       const bottomSheet = bounds && bounds.width > element.clientWidth * 0.7
+      const sheetHeight = bottomSheet ? element.getBoundingClientRect().bottom - bounds.top : 0
+      element.style.setProperty('--sheet-height', `${sheetHeight}px`)
       view.setPadding({
-        top: bottomSheet ? Math.min(184, height * 0.27) : 0,
-        bottom: bottomSheet
-          ? Math.min(height * 0.6, element.getBoundingClientRect().bottom - bounds.top)
-          : 0,
+        top: bottomSheet ? Math.min(112, height * 0.22) : 0,
+        bottom: Math.min(height * 0.6, sheetHeight),
         left: 0,
         right: 0,
       })
@@ -282,54 +288,50 @@ export default function RentalMap({
                 Искать в этой области
               </button>
             )}
-            <div className="map-zoom" role="group" aria-label="Масштаб карты">
+            <div className="map-tools">
               <button
                 type="button"
-                aria-label="Приблизить"
-                onClick={() => instance.current?.zoomIn({ duration: 0 })}
+                className="map-layers"
+                popoverTarget="map-settings"
+                aria-label="Слои"
+                title="Слои"
               >
-                +
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
+                </svg>
               </button>
-              <button
-                type="button"
-                aria-label="Отдалить"
-                onClick={() => instance.current?.zoomOut({ duration: 0 })}
-              >
-                -
-              </button>
-            </div>
-            <details
-              className="map-settings"
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  event.currentTarget.open = false
-                  event.currentTarget.querySelector('summary')?.focus()
-                }
-              }}
-            >
-              <summary aria-label="Настройки карты" title="Настройки карты">
-                Слои
-              </summary>
-              <div className="map-settings-menu">
-                <label>
-                  Подложка
-                  <select
-                    value={settings.basemap}
-                    onChange={(event) =>
-                      setSettings({
-                        ...settings,
-                        basemap: event.target.value as MapSettings['basemap'],
-                      })
-                    }
+              <div id="map-settings" className="map-settings-menu" popover="auto">
+                <div className="map-settings-heading">
+                  <strong>Подложка</strong>
+                  <button
+                    type="button"
+                    popoverTarget="map-settings"
+                    popoverTargetAction="hide"
+                    aria-label="Закрыть"
                   >
-                    <option value="auto">Как тема устройства</option>
-                    {basemaps.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m6 6 12 12M6 18 18 6" />
+                    </svg>
+                  </button>
+                </div>
+                <div className="basemaps" role="group" aria-label="Подложка">
+                  {choices.map(({ id, label, swatch }) => (
+                    <button
+                      key={id}
+                      title={label}
+                      type="button"
+                      aria-pressed={settings.basemap === id}
+                      onClick={() => setSettings({ ...settings, basemap: id })}
+                    >
+                      <span
+                        style={{
+                          background: `linear-gradient(135deg, ${swatch[0]} 50%, ${swatch[1]} 50%)`,
+                        }}
+                      />
+                      {id === 'osm' ? 'OSM' : label}
+                    </button>
+                  ))}
+                </div>
                 <label className="map-settings-check">
                   <input
                     type="checkbox"
@@ -341,27 +343,36 @@ export default function RentalMap({
                 </label>
                 {!basemap.vector && <p>Только на векторных подложках</p>}
               </div>
-            </details>
+              <div className="map-zoom" role="group" aria-label="Масштаб карты">
+                <button
+                  type="button"
+                  aria-label="Приблизить"
+                  onClick={() => instance.current?.zoomIn({ duration: 0 })}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M12 5v14" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Отдалить"
+                  onClick={() => instance.current?.zoomOut({ duration: 0 })}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </>
         )}
       </div>
-      {!unavailable && (missingBase || zones.length > 0) && (
-        <div className="map-status">
-          {missingBase && (
-            <div className="map-message">
-              <span role="status">Подложка карты недоступна</span>
-              <button type="button" onClick={() => setRetry((value) => value + 1)}>
-                Повторить
-              </button>
-            </div>
-          )}
-          {zones.length > 0 && (
-            <div className="map-legend">
-              <span className="legend-area" aria-hidden="true" />
-              <span>Зоны завершения</span>
-              <strong>{zones.map((zone) => zone.name).join(', ')}</strong>
-            </div>
-          )}
+      {!unavailable && missingBase && (
+        <div className="map-message">
+          <span role="status">Подложка карты недоступна</span>
+          <button type="button" onClick={() => setRetry((value) => value + 1)}>
+            Повторить
+          </button>
         </div>
       )}
     </section>
