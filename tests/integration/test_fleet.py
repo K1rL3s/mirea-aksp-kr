@@ -291,19 +291,16 @@ def test_zone_editing_and_inclusive_finish_check(
 
     zone_id = UUID(int=1)
     zone_path = f"/operator/zones/{zone_id}"
+    a = {"lat": 55.74, "lon": 37.60}
+    b = {"lat": 55.74, "lon": 37.63}
+    c = {"lat": 55.77, "lon": 37.63}
+    d = {"lat": 55.77, "lon": 37.60}
     zone = {
         "name": "Тестовая зона",
         "district": "Тестовый район",
-        "polygon": [
-            {"lat": 55.74, "lon": 37.60},
-            {"lat": 55.74, "lon": 37.63},
-            {"lat": 55.77, "lon": 37.63},
-            {"lat": 55.77, "lon": 37.60},
-            {"lat": 55.74, "lon": 37.60},
-        ],
+        "polygon": [a, b, c, d, a],
         "enabled": False,
     }
-    a, b, c, d, _ = zone["polygon"]
     try:
         error(
             edge.put(zone_path, headers=operator, json=zone | {"district": "  "}),
