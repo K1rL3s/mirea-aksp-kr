@@ -4,7 +4,7 @@
       "method": "POST",
       "path": "/api/v1/auth/register",
       "body": {
-        "email": "driver@example.com",
+        "email": "driver@mail.ru",
         "password": "Demo-pass-123"
       }
     },
@@ -15,7 +15,7 @@
       },
       "body": {
         "user_id": "00000000-0000-4000-8000-000000000007",
-        "email": "driver@example.com",
+        "email": "driver@mail.ru",
         "role": "client",
         "license_status": "missing"
       }
@@ -26,7 +26,7 @@
       "method": "POST",
       "path": "/api/v1/auth/login",
       "body": {
-        "email": "driver@example.com",
+        "email": "driver@mail.ru",
         "password": "Demo-pass-123"
       }
     },
@@ -41,7 +41,7 @@
         "expires_in": 1800,
         "user": {
           "user_id": "00000000-0000-4000-8000-000000000007",
-          "email": "driver@example.com",
+          "email": "driver@mail.ru",
           "role": "client",
           "license_status": "missing"
         }

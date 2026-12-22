@@ -58,7 +58,7 @@ ERRORS = {
 class Credentials(BaseModel):
     email: Annotated[
         str,
-        Field(description="Адрес электронной почты", examples=["driver@example.com"]),
+        Field(description="Адрес электронной почты", examples=["driver@mail.ru"]),
     ]
     password: Annotated[
         str,
